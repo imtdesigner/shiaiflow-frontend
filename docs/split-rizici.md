@@ -32,8 +32,8 @@ Ocjena: **V** = visok, **S** = srednji, **N** = nizak (vjerojatnost × šteta).
 
 | # | Rizik | Ocjena | Što napraviti |
 |---|---|---|---|
-| 13 | **Ljudi za stolom ne znaju aplikaciju** (lekcija s testa: krivo shvaćena skripta). | V | 10 min briefinga prije starta + jedna stranica uputa po stolu: Confirm poena, Hansoku, Time up, Finish, Start category, postave timova, Offline badge. Najbolje da to budu oni koji su bili na testu. |
-| 14 | **Manager preopterećen** (ti si i organizator). | V | Jedna osoba samo na Manageu: ispravci, Start category, faze ekrana. Ti nadziri. |
+| 13 | **Ljudi za stolom ne znaju aplikaciju** (lekcija s testa: krivo shvaćena skripta). | V | **Upute za stol (1 stranica) priprema Claude → ide u paket za print Dariju.** Sadržaj: Confirm poena, Hansoku, Time up, Finish, Start category, postave timova, Offline badge. Plus 10 min briefinga prije starta. Najbolje da za stolom budu ljudi s testa. |
+| 14 | **Manager preopterećen.** | S | **Odlučeno: Manage vodi Ivan Marko.** Organizacijske poslove u dvorani preuzima netko drugi, da manager ne bude razvučen. |
 | 15 | **Ispravci pod pritiskom:** Edit result, Correct, Fight again, sukobi u KO-u. Novi alati, isprobani samo jednom. | S | Sutrašnji test. U Splitu prvo pogledaj prozor s provjerom, pa tek onda odluči. |
 | 16 | **Postave timova:** papir → stol, a prefill uzima postavu iz prošlog meča (npr. ozlijeđeni član ostane u postavi). | S | Stol uvijek uspoređuje s papirom prije Confirm lineups. |
 | 17 | **Prijava na dan:** no-show, walk-in, zamjena (Adjust the draw). | S | Sutrašnji test (ŠARIĆ withdraw). Check-in u Registration → All. |
@@ -49,7 +49,7 @@ Ocjena: **V** = visok, **S** = srednji, **N** = nizak (vjerojatnost × šteta).
 ## E. Dan prije (petak) — checklist
 
 - [ ] Draw confirmed, Fight plan pregledan (završno vrijeme)
-- [ ] Ispisano: Paper backup po shiaijou, upute za stolove, QR na javnu stranicu
+- [ ] Paket za print Dariju poslan: Paper backup po shiaijou, **upute za stol (Claude)**, QR na javnu stranicu
 - [ ] PIN napravljen i podijeljen ljudima za stolom
 - [ ] Aplikacija otvorena (Supabase budan)
 - [ ] Punjači, HDMI kabeli, drugi hotspot
