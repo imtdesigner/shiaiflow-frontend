@@ -6,7 +6,7 @@ import {
 import { listBouts, listEntriesFor, listEventsFor } from '../lib/api';
 import {
   correctFight, editResult, getPin, keepConflicts, listRunFights, myRole, replayConflicts, resetKoFighters, resetPoolOrder,
-  setKoFighters, setPin, setPoolOrder, startCategory, subscribeFights,
+  setKoFighters, setPin, setPoolOrder, setScreenPhase, startCategory, subscribeFights,
 } from '../lib/runApi';
 import { slotLabel } from '../lib/tournament/ko.js';
 import { courtQueue, courtView, elsewhereTitle } from '../lib/tournament/run.js';
@@ -19,6 +19,8 @@ import {
 import { koCheck, poolPlacesMap } from '../lib/tournament/corrections.js';
 import { fightMarks } from '../lib/tournament/poolView.js';
 import StartTournament from '../components/StartTournament';
+import ScreenPhases from '../components/ScreenPhases';
+import { allFightsDone, phaseInfo } from '../lib/tournament/screenPhase.js';
 import './TournamentPages.css';
 
 const randomPin = () => String(Math.floor(1000 + Math.random() * 9000));
@@ -127,7 +129,20 @@ function Manage() {
       <BackToDashboard />
       <h2>Manage tournament</h2>
       <p className="tp-subtitle">{tournament?.name}</p>
+      <div className="manage-layout">
+      <ScreenPhases tournament={tournament} busy={busy}
+        onSet={(phase) => run(() => setScreenPhase(tournamentId, phase), phase ? `Court screens: ${phaseInfo(phase).button}.` : 'Court screens: fights.')} />
+      <div className="manage-main">
       <Message type={msg.type || 'info'}>{msg.text}</Message>
+      {running && allFightsDone(fights) && !['finished', 'awarding', 'closing'].includes(tournament?.screen_phase) && (
+        <Message type="success">
+          All fights are finished.{' '}
+          <button type="button" className="tp-btn small" disabled={busy}
+            onClick={() => run(() => setScreenPhase(tournamentId, 'finished'), 'Court screens: All fights finished — Awarding ceremony soon.')}>
+            Show "All fights finished" on the court screens
+          </button>
+        </Message>
+      )}
       {!running && <StartTournament tournament={tournament} categories={categories} onStarted={async () => { await reloadTournament(); await reload(); }} />}
 
       <div className="tp-card">
@@ -280,6 +295,8 @@ function Manage() {
           onReset={() => run(async () => { await resetPoolOrder(ordering.category, ordering.pool); setOrdering(null); }, `Pool ${ordering.pool.number}: back to the computed order.`)}
           onClose={() => setOrdering(null)} />
       )}
+      </div>
+      </div>
     </div>
   );
 }

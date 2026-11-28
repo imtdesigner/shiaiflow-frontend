@@ -22,6 +22,7 @@ import { GRADES, ineligibleReason, rulesText, teamPositions, teamProblems, teamR
 import './TournamentPages.css';
 import { DateInput } from '../components/EuInputs';
 import { fmtDateTime } from '../lib/format.js';
+import { phaseInfo } from '../lib/tournament/screenPhase.js';
 
 const mins = (fmin) => {
   const f = Math.round(fmin / 60);
@@ -94,7 +95,9 @@ function PublicTournament({ tournamentId, editions = [], slug = null }) {
 
   // live: on a change only the fights, points and team bouts are fetched again (cheap);
   // the rest (entries, draws) once a minute while the tournament runs
-  const loadLive = useCallback(async () => {
+  const loadLive = useCallback(async (tables) => {
+    // court screen phase / status changed: the tournament too (thin band above the tabs)
+    if (tables?.has('tournaments')) getTournament(tournamentId).then(setTournament).catch(() => {});
     const drawnIds = categories.filter((c) => c.status !== 'registration').map((c) => c.id);
     const teamIds = new Set(categories.filter((c) => c.kind === 'team').map((c) => c.id));
     try {
@@ -106,11 +109,13 @@ function PublicTournament({ tournamentId, editions = [], slug = null }) {
       ]);
       setFights(fs); setEvents(evs); setBouts(bs);
     } catch { /* keep what is shown; the next change or the minute refresh tries again */ }
-  }, [categories]);
+  }, [categories, tournamentId]);
 
   useEffect(() => { load(); }, [load]);
   const running0 = tournament?.status === 'running';
-  useEffect(() => (running0 ? subscribeFights(tournamentId, loadLive, 1000) : undefined), [running0, tournamentId, loadLive]);
+  // live while running, and on the day once the manager switches a court screen phase (warmup, opening…)
+  const live0 = running0 || !!tournament?.screen_phase;
+  useEffect(() => (live0 ? subscribeFights(tournamentId, loadLive, 1000) : undefined), [live0, tournamentId, loadLive]);
   useEffect(() => {
     if (!running0) return undefined;
     const t = setInterval(load, 60000);
@@ -298,6 +303,12 @@ function PublicTournament({ tournamentId, editions = [], slug = null }) {
         {tournament.logo_url && <img className="pt-logo" src={tournament.logo_url} alt="" />}
         <h2>{tournament.name}</h2>
       </div>
+      {tournament.screen_phase && tournament.screen_phase !== 'registration' && (
+        <div className="pt-phase">
+          <strong>{phaseInfo(tournament.screen_phase)?.title}</strong>
+          {phaseInfo(tournament.screen_phase)?.sub && <span> · {phaseInfo(tournament.screen_phase).sub}</span>}
+        </div>
+      )}
       {editions.length > 1 && (
         <label className="tp-field" style={{ maxWidth: 280, marginBottom: '0.75rem' }}>
           Edition

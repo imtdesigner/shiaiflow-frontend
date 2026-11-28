@@ -221,3 +221,60 @@
 .cd-elsewhere { background: #2a2416; border-top: 2px solid #d9a441; font-size: 2.4vw; }
 .cd-band .cd-elsewhere-title, .cd-elsewhere-title { margin: 0 0 0.6vw; color: #f0c060; font-size: 2.8vw; letter-spacing: 0.04em; }
 .cd-row-cat { color: #f0c060; font-size: 1em; justify-content: flex-start; gap: 1vw; }
+
+/* Court screen phases (2026-11-28): logo + slogan + phase over the fights, app colours */
+.ss-page {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #711921;
+  background-image: linear-gradient(rgba(255, 251, 240, 0.72), rgba(255, 251, 240, 0.72)), url('../background.jpg');
+  background-size: cover;
+  background-position: center;
+  font-family: 'Segoe UI', sans-serif;
+}
+/* slow, soft drift (also keeps a static picture off the TV) */
+.ss-drift {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: ss-drift 90s ease-in-out infinite;
+}
+@keyframes ss-drift {
+  0%   { transform: translate(0, 0); }
+  20%  { transform: translate(6vw, -4vh); }
+  40%  { transform: translate(-5vw, 3vh); }
+  60%  { transform: translate(4vw, 5vh); }
+  80%  { transform: translate(-6vw, -3vh); }
+  100% { transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .ss-drift { animation: none; } }
+.ss-logo { font-size: 9vw; font-weight: 700; line-height: 1; }
+.ss-logo .shiai { color: #711921; }
+.ss-logo .flow { color: #0F8EB9; }
+.ss-kanji { font-size: 3.4vw; font-weight: 700; color: #7c1d36; margin-top: 0.6vw; }
+.ss-slogan { font-size: 3vw; color: #4a2a1e; letter-spacing: 0.08em; margin-top: 0.4vw; }
+.ss-title { font-size: 6.5vw; font-weight: 800; color: #711921; margin-top: 5vh; text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.1; }
+.ss-sub { font-size: 4vw; font-weight: 700; color: #0F8EB9; margin-top: 1.5vh; }
+.ss-count { font-size: 12vw; font-weight: 800; color: #0F8EB9; line-height: 1; margin-top: 1vh; font-variant-numeric: tabular-nums; }
+.ss-foot { position: absolute; bottom: 2vh; left: 0; right: 0; text-align: center; font-size: 2vw; color: #4a2a1e; opacity: 0.75; }
+.ss-full {
+  position: absolute;
+  top: 1.5vh;
+  right: 1.5vw;
+  background: rgba(255, 255, 255, 0.6);
+  color: #711921;
+  border: 1px solid #711921;
+  border-radius: 6px;
+  padding: 0.3em 0.8em;
+  font-size: 1.2vw;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+.ss-page.idle, .ss-page.idle * { cursor: none !important; }
+.ss-page.idle .ss-full { opacity: 0; }

@@ -37,7 +37,12 @@ export async function startTournament(tournament, categories) {
   const fights = await listRunFights(drawn.map((c) => c.id));
   const seq = startSequence(fights.filter((f) => f.court_seq == null), drawn);
   await setSeqs(seq);
-  return unwrap(await supabase.from('tournaments').update({ status: 'running' }).eq('id', tournament.id).select().single());
+  return unwrap(await supabase.from('tournaments').update({ status: 'running', screen_phase: null, screen_phase_at: new Date().toISOString() }).eq('id', tournament.id).select().single());
+}
+
+/** Court screen phase for the whole hall (manager; null = the normal court screen). */
+export async function setScreenPhase(tournamentId, phase) {
+  return unwrap(await supabase.rpc('set_screen_phase', { t_id: tournamentId, phase }));
 }
 
 /** Start a category (manager or one of its tables): its fights appear on the screens. */
@@ -438,9 +443,11 @@ export async function claimTournament(tournamentId, pin, door = 'editor') {
  */
 export function subscribeFights(tournamentId, onChange, wait = 250) {
   let timer = null;
-  const fire = () => {
+  let tables = new Set(); // what changed in this burst (e.g. 'tournaments' = status / court screen phase)
+  const fire = (msg) => {
+    if (msg?.payload?.table) tables.add(msg.payload.table);
     if (timer) return;
-    timer = setTimeout(() => { timer = null; onChange(); }, wait);
+    timer = setTimeout(() => { const t = tables; tables = new Set(); timer = null; onChange(t); }, wait);
   };
   const channel = supabase.channel(`run:${tournamentId}`)
     .on('broadcast', { event: 'change' }, fire)

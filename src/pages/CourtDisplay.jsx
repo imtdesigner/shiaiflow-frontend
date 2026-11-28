@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import ScreenSaver from '../components/ScreenSaver';
 import { entryName } from '../components/TournamentShell';
 import {
   getTournament, listBouts, listCategories, listEntriesFor, listEventsFor, resolveTournament,
@@ -10,6 +11,7 @@ import { slotLabel } from '../lib/tournament/ko.js';
 import { courtQueue, courtView, currentFight, elsewhereTitle, phaseLabel } from '../lib/tournament/run.js';
 import { boutResult, firstPointSide, scoringOptions } from '../lib/tournament/scoring.js';
 import { POSITION_LABELS, teamBoard } from '../lib/tournament/team.js';
+import { screenPhase } from '../lib/tournament/screenPhase.js';
 import './CourtDisplay.css';
 
 /**
@@ -75,7 +77,9 @@ export default function CourtDisplay() {
   }, [tid, court]);
 
   // live: only the fights and the points of what is shown (cheap); everything every 30 s below
-  const loadLive = useCallback(async () => {
+  const loadLive = useCallback(async (tables) => {
+    // status / court screen phase changed (manager's buttons, start): the tournament too
+    if (tables?.has('tournaments')) getTournament(tid).then(setTournament).catch(() => {});
     const ids = categories.filter((c) => !['registration', 'cancelled'].includes(c.status)).map((c) => c.id);
     if (!ids.length) { load(); return; }
     try {
@@ -86,7 +90,7 @@ export default function CourtDisplay() {
       const [evs, bs] = await Promise.all([listEventsFor(shown), listBouts(shown)]);
       setFights(fs); setEvents(evs); setBouts(bs);
     } catch { /* the 30 s refresh tries again */ }
-  }, [categories, court, load]);
+  }, [categories, court, load, tid]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => (tid ? subscribeFights(tid, loadLive, 300) : undefined), [tid, loadLive]);
@@ -155,6 +159,11 @@ export default function CourtDisplay() {
 
   // shiro left, aka right by default; flipped = aka left
   const order = flipped ? ['red', 'white'] : ['white', 'red'];
+
+  const fullScreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  };
 
   if (error) return <div className="cd-page cd-empty"><p>{error}</p><Link to="/">ShiaiFlow</Link></div>;
   if (!tournament) return <div className="cd-page cd-empty"><p>Loading…</p></div>;
@@ -240,12 +249,16 @@ export default function CourtDisplay() {
 
   return (
     <div className={`cd-page ${idle ? 'idle' : ''}`}>
+      {screenPhase(tournament) && (
+        <ScreenSaver phase={screenPhase(tournament)} phaseAt={tournament.screen_phase_at} court={court}
+          tournamentName={tournament.name} idle={idle} onFullScreen={fullScreen} />
+      )}
       <header className="cd-head">
         <span className="cd-court">SHIAIJO {court}</span>
         <span className="cd-tournament">{tournament.name}</span>
         <span className="cd-tools">
           <button type="button" onClick={flip} title="Swap aka and shiro on this screen">⇄ Sides</button>
-          <button type="button" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})} title="Full screen">⛶</button>
+          <button type="button" onClick={fullScreen} title="Full screen (again to leave)">⛶ Full screen</button>
         </span>
       </header>
 
