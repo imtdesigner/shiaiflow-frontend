@@ -9,7 +9,7 @@ import { fightMarks, poolStandings } from '../lib/tournament/poolView.js';
  * Corrections go through the fights (manager reopens a fight), never here.
  */
 export default function PoolStandings({
-  category, pool, members, fights, events, bouts, known, nameOf, title, onCorrect, canCorrect, onOrder, onEdit,
+  category, pool, members, fights, events, bouts, known, nameOf, title, onCorrect, canCorrect, onOrder, onEdit, onRefight,
 }) {
   // known (usePoolData): a finished fight counts only once its points are loaded
   const poolFights = fights.filter((f) => f.pool_id === pool.id && (f.phase === 'pool' || f.phase === 'ipponshobu'))
@@ -65,6 +65,10 @@ export default function PoolStandings({
                     onClick={() => onCorrect(f)}>Correct</button>
                   {onEdit && category?.kind !== 'team' && (
                     <button type="button" className="tp-btn secondary small" title="Edit the points here, without the table" onClick={() => onEdit(f)}>Edit result</button>
+                  )}
+                  {onRefight && (
+                    <button type="button" className="tp-btn secondary small" title="Wipe the result and fight it again from zero, first on its shiaijo"
+                      onClick={() => onRefight(f)}>Fight again</button>
                   )}
                 </li>
               );

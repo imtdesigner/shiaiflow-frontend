@@ -279,6 +279,15 @@ function ScoreInput() {
     stopClock(f);
   };
 
+  /** Clock set by hand while stopped (owner, 2026-11-28: timekeeper forgot yame, shinpan correct the time): ±10 s or back to the start. */
+  const setElapsed = (ms) => {
+    const f = fight;
+    if (f.timer_started_at) return;
+    const v = Math.max(0, Math.round(ms));
+    patchFight(f.id, { timer_elapsed_ms: v });
+    outboxRef.current?.push({ kind: 'timer', matchId: f.id, startedAt: null, elapsedMs: v });
+  };
+
   const undo = () => {
     const id = fight.id;
     const boutId = teamBout?.id ?? null;
@@ -522,6 +531,14 @@ function ScoreInput() {
                     fight.timer_started_at
                       ? <button type="button" className="st-btn big" onClick={yame}>Yame</button>
                       : <button type="button" className="st-btn big go" onClick={hajime}>Hajime</button>
+                  )}
+                  {unit.status === 'running' && !status?.over && !fight.timer_started_at && (
+                    <div className="st-time-adjust" title="Correct the time (only while the clock is stopped)">
+                      <button type="button" className="st-btn small" onClick={() => setElapsed(fight.timer_elapsed_ms + (remaining == null ? -10000 : 10000))}>−10 s</button>
+                      <button type="button" className="st-btn small" onClick={() => setElapsed(fight.timer_elapsed_ms + (remaining == null ? 10000 : -10000))}>+10 s</button>
+                      <button type="button" className="st-btn small" disabled={!fight.timer_elapsed_ms}
+                        onClick={() => { if (window.confirm('Set the clock back to the start of this fight?')) setElapsed(0); }}>Reset time</button>
+                    </div>
                   )}
                 </>
               ) : (

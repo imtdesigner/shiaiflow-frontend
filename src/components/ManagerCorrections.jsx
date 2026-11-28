@@ -60,7 +60,7 @@ export function KoConflicts({ states, nameOf, busy, onReplay, onKeep }) {
 }
 
 /** KO fights per category with the manager's tools. */
-export function KoFights({ states, entries, nameOf, busy, canCorrect, onCorrect, onEdit, onSetFighters, onResetFighters, marksOf }) {
+export function KoFights({ states, entries, nameOf, busy, canCorrect, onCorrect, onEdit, onRefight, onSetFighters, onResetFighters, marksOf }) {
   const [editing, setEditing] = useState(null); // { fight, red, white, reason }
   const shown = states.filter((s) => s.ko.length);
   if (!shown.length) return null;
@@ -111,6 +111,11 @@ export function KoFights({ states, entries, nameOf, busy, canCorrect, onCorrect,
                         {f.status === 'finished' && category.kind !== 'team' && (
                           <button type="button" className="tp-btn secondary small" disabled={busy} title="Edit the points here, without the table"
                             onClick={() => onEdit(f, category)}>Edit result</button>
+                        )}
+                        {onRefight && f.status !== 'scheduled' && (
+                          <button type="button" className="tp-btn secondary small" disabled={busy}
+                            title="Wipe the result (or the running fight) and fight it again from zero, first on its shiaijo; then the fighters can be changed"
+                            onClick={() => onRefight(f, category)}>Fight again</button>
                         )}
                       </td>
                     </tr>

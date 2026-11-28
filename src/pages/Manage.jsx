@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BackToDashboard, Message, courtGridStyle, entryName, useTournament,
 } from '../components/TournamentShell';
 import { listBouts, listEntriesFor, listEventsFor } from '../lib/api';
 import {
-  correctFight, editResult, getPin, keepConflicts, listRunFights, myRole, replayConflicts, resetKoFighters, resetPoolOrder,
+  correctFight, editResult, getPin, keepConflicts, koState, refightFight, listRunFights, myRole, replayConflicts, resetKoFighters, resetPoolOrder,
   setKoFighters, setPin, setPoolOrder, setScreenPhase, startCategory, subscribeFights,
 } from '../lib/runApi';
 import { slotLabel } from '../lib/tournament/ko.js';
@@ -43,6 +43,8 @@ function Manage() {
   const [version, setVersion] = useState(0); // bumps after a correction: pools and the log refetch
   const [ordering, setOrdering] = useState(null); // { category, pool, order }
   const [editing, setEditing] = useState(null); // { category, fight }
+  // check after a correction (owner, 2026-11-28): what changed and what the manager must decide, in a popup
+  const [check, setCheck] = useState(null); // { categoryId | null, title, message, conflicts }
 
   useEffect(() => { myRole(tournamentId).then(setRole).catch(() => {}); }, [tournamentId]);
 
@@ -84,6 +86,18 @@ function Manage() {
   const koCats = drawn.filter((c) => fights.some((f) => f.category_id === c.id && f.phase === 'ko'));
   const koPools = usePoolData(koCats.filter((c) => c.pool_size !== 1).map((c) => c.id), fights, version).pools;
   const koStates = koConflicts(koCats, fights, koPools);
+  // a KO fight already fought that now has the wrong fighters (e.g. after a pool fight was scored again
+  // at a table): open the check popup by itself, once per new conflict
+  const conflictKey = koStates.flatMap((st) => st.conflicts.map((c) => c.fight.id)).sort().join();
+  const seenConflicts = useRef(null);
+  useEffect(() => {
+    const ids = conflictKey ? conflictKey.split(',') : [];
+    if (seenConflicts.current === null) { seenConflicts.current = new Set(ids); return; } // already there when the page opened: the card shows them
+    if (ids.some((id) => !seenConflicts.current.has(id))) {
+      setCheck((c) => c ?? { categoryId: null, title: 'After a correction: KO fights to check', message: '', conflicts: ids.length });
+    }
+    seenConflicts.current = new Set(ids);
+  }, [conflictKey]);
   const koDoneKey = fights.filter((f) => f.phase === 'ko' && f.status === 'finished').map((f) => `${f.id}:${f.finished_at}`).join();
   const [koMarks, setKoMarks] = useState({ events: [], bouts: [] });
   useEffect(() => {
@@ -91,6 +105,17 @@ function Manage() {
     if (!ids.length) { setKoMarks({ events: [], bouts: [] }); return; }
     Promise.all([listEventsFor(ids), listBouts(ids)]).then(([events, bouts]) => setKoMarks({ events, bouts })).catch(() => {});
   }, [koDoneKey]);
+  const refight = (f, c) => {
+    const running = f.status === 'running';
+    if (!window.confirm(`${f.label}: fight again from zero?\n\nThe result${running ? ' of the running fight' : ''} (points, time, encho) is wiped — kept in the Corrections log — and the fight goes first on shiaijo ${f.shiaijo}.${running ? '\nTell the table first.' : ''}`)) return;
+    run(async () => {
+      await refightFight(c, f);
+      const st = f.phase === 'ko' ? await koState(c).catch(() => null) : null;
+      setCheck({ categoryId: c.id, title: `${f.label}: to be fought again`,
+        message: `First on shiaijo ${f.shiaijo}, from zero.${f.phase === 'ko' ? ' A KO fight not started yet can get other fighters with "Change fighters…".' : ' The pool places follow when it is fought.'}`,
+        conflicts: st?.conflicts.length ?? 0 });
+    }, `${f.label}: to be fought again from zero, first on shiaijo ${f.shiaijo}.`);
+  };
   const courtFree = (f) => !busy && !fights.some((x) => x.status === 'running' && x.shiaijo === f.shiaijo);
   const orderPreview = (category, pool, order) => {
     const ko = fights.filter((f) => f.category_id === category.id && f.phase === 'ko');
@@ -262,6 +287,7 @@ function Manage() {
                     canCorrect={courtFree}
                     onOrder={(pool, order) => setOrdering({ category: c, pool, order })}
                     onEdit={(f) => setEditing({ category: c, fight: f })}
+                    onRefight={(f) => refight(f, c)}
                     onCorrect={(f) => run(() => correctFight(f, c), `${f.label} reopened on shiaijo ${f.shiaijo} — score it again in the Scorekeeping manager.`)} />
                 ))}
               </div>
@@ -274,6 +300,7 @@ function Manage() {
         marksOf={(f) => fightMarks(byId[f.category_id], f, koMarks.events, koMarks.bouts)}
         onCorrect={(f, c) => run(() => correctFight(f, c), `${f.label} reopened on shiaijo ${f.shiaijo} — score it again in the Scorekeeping manager.`)}
         onEdit={(f, c) => setEditing({ category: c, fight: f })}
+        onRefight={refight}
         onSetFighters={(c, f, red, white, reason) => run(() => setKoFighters(c, f, red, white, reason), `${f.label}: fighters changed.`)}
         onResetFighters={(c, f) => run(() => resetKoFighters(c, f), `${f.label}: back to the bracket.`)} />
 
@@ -283,15 +310,50 @@ function Manage() {
         <EditResultDialog category={editing.category} fight={editing.fight} nameOf={entryNameById} busy={busy} onClose={() => setEditing(null)}
           onSave={(bout, res) => run(async () => {
             const out = await editResult(editing.category, editing.fight, bout, res);
+            const st = await koState(editing.category).catch(() => null);
+            setCheck({ categoryId: editing.category.id, title: `${editing.fight.label}: result saved`, message: out?.message ?? '',
+              conflicts: st?.conflicts.length ?? 0, auto: st?.auto.length ?? 0 });
             setEditing(null);
-            if (out?.message) setMsg({ type: 'info', text: out.message });
           }, `${editing.fight.label}: result saved.`)} />
       )}
+
+      {check && (() => {
+        const states = koStates.filter((st) => !check.categoryId || st.category.id === check.categoryId);
+        const open = states.some((st) => st.conflicts.length);
+        return (
+          <div className="st-popup-back" onClick={() => setCheck(null)}>
+            <div className="st-popup mc-order" onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="st-popup-close" onClick={() => setCheck(null)} title="Close">✕</button>
+              <h3>{check.title}</h3>
+              {check.message && <p>{check.message}</p>}
+              {open ? (
+                <KoConflicts states={states} nameOf={entryNameById} busy={busy}
+                  onReplay={(c, list) => run(async () => { await replayConflicts(c, list); setCheck(null); }, `${list.map((x) => x.fight.label).join(', ')}: to be fought again — first on ${list.length === 1 ? 'its shiaijo' : 'their shiaijos'}.`)}
+                  onKeep={(c, list) => run(async () => { await keepConflicts(c, list); setCheck(null); }, `${list.map((x) => x.fight.label).join(', ')}: kept as fought.`)} />
+              ) : check.conflicts ? (
+                <p className="tp-muted">Checking the KO…</p>
+              ) : (
+                <p>
+                  <span className="tp-badge ok">checked</span>{' '}
+                  No fight already fought is affected.{check.auto ? ' KO fights not started yet got the right fighters.' : ''} Nothing to decide.
+                </p>
+              )}
+              <div className="tp-actions"><button type="button" className="tp-btn secondary" onClick={() => setCheck(null)}>Close</button></div>
+            </div>
+          </div>
+        );
+      })()}
 
       {ordering && (
         <PoolOrderDialog category={ordering.category} pool={ordering.pool} order={ordering.order} nameOf={entryNameById} busy={busy}
           preview={(order) => orderPreview(ordering.category, ordering.pool, order)}
-          onSave={(order, reason) => run(async () => { await setPoolOrder(ordering.category, ordering.pool, order, reason); setOrdering(null); }, `Pool ${ordering.pool.number}: order saved.`)}
+          onSave={(order, reason) => run(async () => {
+            await setPoolOrder(ordering.category, ordering.pool, order, reason);
+            const st = await koState(ordering.category).catch(() => null);
+            setCheck({ categoryId: ordering.category.id, title: `Pool ${ordering.pool.number}: order saved`, message: '',
+              conflicts: st?.conflicts.length ?? 0, auto: st?.auto.length ?? 0 });
+            setOrdering(null);
+          }, `Pool ${ordering.pool.number}: order saved.`)}
           onReset={() => run(async () => { await resetPoolOrder(ordering.category, ordering.pool); setOrdering(null); }, `Pool ${ordering.pool.number}: back to the computed order.`)}
           onClose={() => setOrdering(null)} />
       )}

@@ -232,18 +232,28 @@ export async function afterFight(fight, category) {
   });
 
   if (res.status === 'incomplete') return { message: null };
+  // an ipponshobu made for an earlier tie that a correction removed (or changed) must not wait on the shiaijo
+  // (test 2026-11-28); a running one is left to the manager
+  const openIs = fights.filter((f) => f.phase === 'ipponshobu' && f.status !== 'finished');
+  const samePair = (f) => res.status === 'ipponshobu'
+    && [f.red_entry_id, f.white_entry_id].sort().join() === [...res.ipponshobu.between].sort().join();
+  const keep = pool.manual_order ? null : openIs.find(samePair) ?? null;
+  if (openIs.some((f) => f !== keep && f.status === 'scheduled')) {
+    unwrap(await supabase.rpc('drop_open_ipponshobu', { p_id: pool.id, keep_id: keep?.id ?? null }));
+  }
+  const strayRunning = openIs.find((f) => f !== keep && f.status === 'running');
+  const stray = strayRunning ? ` ${strayRunning.label} is running but no longer needed — the manager decides (Edit result / Correct).` : '';
   // a pool ordered by hand keeps the manager's places (Manage → Back to computed)
-  if (pool.manual_order) { await fillKo(category); return { message: `Pool ${pool.number}: order set by the manager — kept.` }; }
+  if (pool.manual_order) { await fillKo(category); return { message: `Pool ${pool.number}: order set by the manager — kept.${stray}` }; }
   if (res.status !== 'decided') {
     // a correction may undo a decided pool: its places are no longer known
     unwrap(await supabase.from('pool_entries').update({ final_place: null }).eq('pool_id', pool.id));
     await fillKo(category);
   }
-  if (res.status === 'replay') return { message: `Pool ${pool.number}: two ties at once — the pool has to be fought again (manager).` };
+  if (res.status === 'replay') return { message: `Pool ${pool.number}: two ties at once — the pool has to be fought again (manager).${stray}` };
   if (res.status === 'ipponshobu') {
-    const open = fights.find((f) => f.phase === 'ipponshobu' && f.status !== 'finished');
-    if (!open) {
-      const n = fights.filter((f) => f.phase === 'ipponshobu').length;
+    if (!keep && !strayRunning) {
+      const n = fights.filter((f) => f.phase === 'ipponshobu' && f.status === 'finished').length;
       const [a, b] = res.ipponshobu.between;
       unwrap(await supabase.from('matches').insert({
         category_id: category.id,
@@ -257,14 +267,14 @@ export async function afterFight(fight, category) {
         queue_order: (fight.queue_order ?? 0),
       }, { defaultToNull: false }));
     }
-    return { message: `Pool ${pool.number}: tie for place ${res.ipponshobu.place} — ipponshobu next on this shiaijo.` };
+    return { message: `Pool ${pool.number}: tie for place ${res.ipponshobu.place} — ipponshobu next on this shiaijo.${stray}` };
   }
   // decided: record places and fill the KO
   for (const [i, id] of res.ranking.entries()) {
     unwrap(await supabase.from('pool_entries').update({ final_place: i + 1 }).eq('pool_id', pool.id).eq('entry_id', id));
   }
   await fillKo(category, null);
-  return { message: `Pool ${pool.number} finished: ${res.ranking.length} places recorded.` };
+  return { message: `Pool ${pool.number} finished: ${res.ranking.length} places recorded.${openIs.length && !strayRunning ? ' The ipponshobu is no longer needed and was removed.' : ''}${stray}` };
 }
 
 /** KO of one category checked against what is known now (lib/tournament/corrections.js). */
@@ -350,6 +360,30 @@ export async function replayConflicts(category, conflicts) {
     }).eq('id', f.id));
   }
   await fillKo(category);
+}
+
+/**
+ * Fight again from zero (owner, 2026-11-28): a finished or running fight is
+ * wiped — points, team bouts, encho, time (the old result stays in the log) —
+ * and goes first on its shiaijo with the same fighters; "Change fighters…"
+ * is then possible for a KO fight. What depended on it waits / is checked.
+ */
+export async function refightFight(category, fight) {
+  const events = unwrap(await supabase.from('score_events').select('match_id, bout_id, side, type').eq('match_id', fight.id));
+  const courtFights = unwrap(await supabase.from('matches').select('id, shiaijo, status, court_seq').eq('shiaijo', fight.shiaijo)
+    .in('category_id', (await tournamentCategoryIds(category.tournament_id))));
+  const seqs = replaySeqs([fight], courtFights);
+  await logCorrection(category, 'replay', { match_id: fight.id, note: `${fight.label} — fought again from zero`,
+    before: { red: fight.red_entry_id, white: fight.white_entry_id, winner: fight.winner_entry_id, hikiwake: fight.is_hikiwake, events },
+    after: { red: fight.red_entry_id, white: fight.white_entry_id } });
+  unwrap(await supabase.from('score_events').delete().eq('match_id', fight.id));
+  unwrap(await supabase.from('bouts').delete().eq('match_id', fight.id));
+  unwrap(await supabase.from('matches').update({
+    status: 'scheduled', winner_entry_id: null, is_hikiwake: false, is_encho: false, decision: null, fusen: null,
+    started_at: null, finished_at: null, timer_elapsed_ms: 0, timer_started_at: null, kept_as_fought: false,
+    court_seq: seqs.get(fight.id) ?? fight.court_seq,
+  }).eq('id', fight.id));
+  if (fight.phase === 'ko') await fillKo(category);
 }
 
 async function tournamentCategoryIds(tournamentId) {

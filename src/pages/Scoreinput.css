@@ -239,3 +239,7 @@
 .st-head .st-screen-link { margin-left: auto; }
 
 .st-start-cat { font-size: 1.3rem; padding: 0.8rem 1.6rem; margin-top: 0.5rem; }
+
+/* time correction while the clock is stopped (2026-11-28) */
+.st-time-adjust { display: flex; gap: 0.3rem; justify-content: center; margin-top: 0.4rem; }
+.st-time-adjust .st-btn.small { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
