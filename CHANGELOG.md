@@ -3,6 +3,7 @@
 One line per deploy (newest first). The app shows `version · build date · commit` bottom left;
 every deploy is tagged `YYYY.MM.DD-n` in git. Rollback: Netlify → Deploys → pick a deploy → Publish deploy.
 
+- **2026.11.28-1** · 0.2.0 — court screen phases: Manage buttons (Registration / warmup, End warmup 2:00, Opening, Break, Finished, Awarding, Closing) show the ShiaiFlow screen on every Court screen; Start category ends a phase; Full screen button; public band
 - **2026.11.27-7** · 0.2.0 — Registration: All tab (every individual competitor once, sort by name / club / category, Present and Paid for all their categories)
 - **2026.11.27-6** · 0.2.0 — time estimate: a team match counts every bout (+15 s changeovers, +1 min lineups / bows), 5 min between categories; Shiaijo plan totals count changeovers
 - **2026.11.27-5** · 0.2.0 — Registration: Edit a competitor (changes the person everywhere; ✎ in the team editor); competitor search reads Đ as D
