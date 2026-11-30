@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 import TournamentList from '../components/TournamentList';
@@ -11,7 +12,9 @@ import './TournamentPages.css';
  * results.
  */
 function Tournaments() {
-  const [past, setPast] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const past = params.get('past') === '1'; // ?past=1 opens the Past tab (home page link)
+  const setPast = (p) => setParams(p ? { past: '1' } : {}, { replace: true });
   const [tournaments, setTournaments] = useState(null);
   const [query, setQuery] = useState('');
 

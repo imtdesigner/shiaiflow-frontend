@@ -74,7 +74,7 @@ function Home () {
         </div>
       </div>
       <TournamentList tournaments={tournaments} query={query} emptyText="No active tournaments right now." />
-      <p><Link to="/tournaments">Past tournaments →</Link></p>
+      <p><Link to="/tournaments?past=1">Past tournaments →</Link></p>
       <p className="powered">Powered by Claude</p>
     </div>
   );
