@@ -284,7 +284,7 @@ function AppContent() {
   const display = /\/court\/\d+\/?$/.test(location.pathname);
   // setup guide on the organizer's pages (not the scoretable)
   const guided = !!session && !tableOnly && (location.pathname.startsWith('/dashboard') || location.pathname.startsWith('/create-tournament')
-    || (/^\/tournament\/[^/]+\/(edit|brackets|drawings|registration|manage|fights|shiaijo)/.test(location.pathname)));
+    || (/^\/tournament\/[^/]+\/(edit|brackets|drawings|registration|manage|fights|shiaijo|results|paper|setup)/.test(location.pathname)));
 
   return (
     <>
