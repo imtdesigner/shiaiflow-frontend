@@ -173,6 +173,36 @@ export function moveEntry(pools, id, toPool) {
 
 const MAX_POOL = 8;
 
+/**
+ * After the draw (owner, 2026-11-30): a pool left short by no-shows is removed
+ * and its remaining competitors go into other pools; the category is then
+ * rebuilt from these pools (fewer pools → the KO system follows), not drawn again.
+ * defaultTargets: each member to the smallest other pool, one by one.
+ */
+export function removePoolTargets(pools, index) {
+  const sizes = pools.map((p) => p.length);
+  const out = {};
+  for (const id of pools[index] ?? []) {
+    let best = -1;
+    sizes.forEach((n, i) => { if (i !== index && (best < 0 || n < sizes[best])) best = i; });
+    if (best < 0) break;
+    out[id] = best;
+    sizes[best] += 1;
+  }
+  return out;
+}
+
+/** Pools without pool `index`; its members are added to the pools in `targets` (entry id → pool index). */
+export function removePool(pools, index, targets) {
+  const next = pools.map((p) => [...p]);
+  for (const id of pools[index] ?? []) {
+    const to = targets[id];
+    if (to == null || to === index || !next[to]) throw new Error('Pick a pool for every competitor of the removed pool.');
+    next[to].push(id);
+  }
+  return next.filter((_, i) => i !== index);
+}
+
 // Small categories (owner's rule, 2026-11-07):
 //   3 entries → no KO possible: round robin, move everyone to a stronger
 //               category, or cancel the category;

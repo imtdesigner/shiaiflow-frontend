@@ -5,15 +5,11 @@ import { SCREEN_PHASES, phaseInfo, screenPhase } from '../lib/tournament/screenP
  * one under the other. A button switches what every court screen shows (logo,
  * slogan and the phase); only one is on at a time, a click on the lit one turns
  * it off (back to the fights). Any phase may be skipped. Start tournament is the
- * real start (readiness check below); nothing else depends on these buttons.
+ * real start (same confirm as the Start card; owner's test 2026-11-29); nothing else depends on these buttons.
  */
-export default function ScreenPhases({ tournament, busy, onSet }) {
+export default function ScreenPhases({ tournament, busy, onSet, onStart }) {
   const running = tournament?.status === 'running';
   const shown = screenPhase(tournament);
-  const goStart = () => {
-    const el = document.getElementById('g-start');
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
   return (
     <aside id="g-screen-phases" className="screen-phases">
       <h4>Court screens</h4>
@@ -22,7 +18,7 @@ export default function ScreenPhases({ tournament, busy, onSet }) {
         if (p.key === 'start') {
           return running
             ? <div key="start" className="sp-start done">Tournament running ✓</div>
-            : <button key="start" type="button" className="sp-btn sp-start" onClick={goStart}>Start tournament ↓</button>;
+            : <button key="start" type="button" className="sp-btn sp-start" disabled={busy} onClick={onStart}>Start tournament</button>;
         }
         const on = shown === p.key;
         const isDefault = on && !tournament?.screen_phase; // Registration / warmup before the start, nothing switched on

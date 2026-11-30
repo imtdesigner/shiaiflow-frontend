@@ -7,12 +7,13 @@ import { listBouts, listEntriesFor, listEventsFor } from '../lib/api';
 import {
   addDaihyosen, boutOf, confirmLineups, finishBout, finishFight, listEvents, listMatchBouts,
   listRunFights, listTeamMembers, myRole, previousLineup, reopenBout, reopenFight,
-  listFightingSpirit, proposeFightingSpirit, sendScoreOp, setFightFields, startBout, startCategory, startEncho, startFight, subscribeFights,
+  listFightingSpirit, proposeFightingSpirit, sendScoreOp, setFightFields, startBout, startCategory, startEncho, startFight,
 } from '../lib/runApi';
+import { useRunChannel } from '../lib/useRunChannel';
 import { createOutbox, eventsWithOps, fightsWithOps } from '../lib/outbox.js';
 import { DaihyosenPanel, LineupPanel, personName } from '../components/TeamLineup';
 import {
-  POSITION_LABELS, boutRows, defaultLineup, teamMatchStep,
+  POSITION_LABELS, boutRows, defaultLineup, emptyWinner, teamMatchStep,
 } from '../lib/tournament/team.js';
 import { slotLabel } from '../lib/tournament/ko.js';
 import { fightMarks } from '../lib/tournament/poolView.js';
@@ -42,7 +43,9 @@ const mmss = (ms) => {
  * can follow the same court (realtime). Managers can reopen finished fights.
  */
 function ScoreInput() {
-  const { tournamentId, tournament, categories, error: loadError, loading } = useTournament();
+  const {
+    tournamentId, tournament, categories, error: loadError, loading, reload: reloadTournament,
+  } = useTournament();
   const [params, setParams] = useSearchParams();
   const [role, setRole] = useState(null);
   const [fights, setFights] = useState([]);
@@ -161,10 +164,12 @@ function ScoreInput() {
   useEffect(() => { reloadEvents(); setManualTimeUp(false); }, [reloadEvents]);
 
   // realtime: other screens on this court (and the manager) see the same
-  useEffect(() => subscribeFights(tournamentId, () => {
+  // (owner's test 2026-11-29: Start category stayed grey after the start — the tournament is reloaded on its change)
+  useRunChannel(tournamentId, (tables) => {
+    if (tables.has('tournaments') || tables.has('categories') || tables.has('*')) reloadTournament();
     if (waiting()) return; // our own clicks are still being saved
     reloadFights(); reloadEvents();
-  }, 150), [tournamentId, reloadFights, reloadEvents]);
+  }, 150);
 
   // clock
   useEffect(() => {
@@ -199,6 +204,11 @@ function ScoreInput() {
   const timeUp = useTimer ? remaining != null && remaining <= 0 : manualTimeUp;
   const bout = unit ? boutOf(unit, unitEvents) : { events: [] };
   const status = unit && rules ? fightStatus(bout, rules, { encho: unit.is_encho, timeUp }, opts) : null;
+  // owner's test 2026-11-29: a fight that is over only because the time ran out (e.g. 0–0 after Correct / Undo)
+  // still takes points and time corrections until it is finished
+  const scoreOpen = unit?.status === 'running' && !!rules && !fightStatus(bout, rules, { encho: unit.is_encho, timeUp: false }, opts).over;
+  const limitMs = limitSec == null ? null : limitSec * 1000;
+  const capped = (ms) => (limitMs == null ? ms : Math.min(ms, limitMs)); // a late tab never stores more than the fight time
   const totals = unit ? boutResult(bout, opts).totals : null; // FIK marks: points, then Ht / O for the winner
   useEffect(() => { setManualTimeUp(false); }, [teamBout?.id]);
 
@@ -218,7 +228,7 @@ function ScoreInput() {
     if (!fight?.timer_started_at || remaining == null || remaining > 0 || stopping.current === fight.id) return;
     stopping.current = fight.id;
     const f = fight;
-    const ms = Math.round(f.timer_elapsed_ms + (Date.now() - new Date(f.timer_started_at).getTime()));
+    const ms = capped(Math.round(f.timer_elapsed_ms + (Date.now() - new Date(f.timer_started_at).getTime())));
     patchFight(f.id, { timer_elapsed_ms: ms, timer_started_at: null });
     outboxRef.current?.push({ kind: 'timer', matchId: f.id, startedAt: null, elapsedMs: ms });
     stopping.current = null;
@@ -251,7 +261,7 @@ function ScoreInput() {
   /** Stop the clock on screen and queue the stop (absolute value, so it can be sent later). */
   const stopClock = (f) => {
     if (!f.timer_started_at) return;
-    const ms = Math.round(f.timer_elapsed_ms + (Date.now() - new Date(f.timer_started_at).getTime()));
+    const ms = capped(Math.round(f.timer_elapsed_ms + (Date.now() - new Date(f.timer_started_at).getTime())));
     patchFight(f.id, { timer_elapsed_ms: ms, timer_started_at: null });
     outboxRef.current?.push({ kind: 'timer', matchId: f.id, startedAt: null, elapsedMs: ms });
   };
@@ -393,10 +403,13 @@ function ScoreInput() {
     if (!doneKey) { setProposals([]); return; }
     listFightingSpirit(doneKey.split(',')).then(setProposals).catch(() => {});
   }, [doneKey, court]);
-  const spiritCat = proposals && fight?.status !== 'running'
+  // the table can open it again by hand (owner's test 2026-11-29): enter or change its proposal per category
+  const [spiritAsk, setSpiritAsk] = useState(null);
+  const spiritCat = (spiritAsk && drawn.find((c) => c.id === spiritAsk)) || (proposals && fight?.status !== 'running'
     ? drawn.find((c) => doneCats.includes(c.id) && !later.includes(c.id) && !proposals.some((p) => p.category_id === c.id && p.shiaijo === court))
-    : null;
+    : null);
   const spiritLater = (id) => {
+    setSpiritAsk(null);
     const next = [...later, id];
     setLater(next);
     try { sessionStorage.setItem(laterKey, JSON.stringify(next)); } catch { /* private mode */ }
@@ -419,7 +432,7 @@ function ScoreInput() {
         {totals[side].ippons.join(' ') || '·'}
         {totals[side].shown > 0 && <span className="st-hansoku">{'▲'.repeat(totals[side].shown)}</span>}
       </div>
-      {unit.status === 'running' && !status?.over && (
+      {scoreOpen && (
         <div className="st-buttons">
           {POINTS.map((p) => (
             <button key={p} type="button" className={`st-btn ippon ${side} ${pending?.side === side && pending.type === p ? 'pending' : ''}`}
@@ -451,9 +464,11 @@ function ScoreInput() {
       </div>
       <Message type={msg.type || 'info'}>{msg.text}</Message>
 
-      {tournament?.status !== 'running' && (
+      {tournament?.status === 'finished' && <Message type="info"><strong>The tournament is finished.</strong> Thank you!</Message>}
+      {tournament && !['running', 'finished'].includes(tournament.status) && (
         <Message type="info">
-          The tournament has not been started yet. {manager && <Link to={`/tournament/${tournamentId}/manage`}>Start it in Manage</Link>}
+          <strong>Waiting for the start.</strong> The manager starts the tournament; the first fights of this shiaijo appear here then.
+          {' '}{manager && <Link to={`/tournament/${tournamentId}/manage`}>Start it in Manage</Link>}
         </Message>
       )}
 
@@ -530,9 +545,12 @@ function ScoreInput() {
                   {unit.status === 'running' && !status?.over && !timeUp && (
                     fight.timer_started_at
                       ? <button type="button" className="st-btn big" onClick={yame}>Yame</button>
-                      : <button type="button" className="st-btn big go" onClick={hajime}>Hajime</button>
+                      : <button type="button" className={`st-btn big go ${!fight.timer_elapsed_ms ? 'pulse' : ''}`} onClick={hajime}>Hajime</button>
                   )}
-                  {unit.status === 'running' && !status?.over && !fight.timer_started_at && (
+                  {unit.status === 'running' && !status?.over && !timeUp && !fight.timer_started_at && !fight.timer_elapsed_ms && (
+                    <div className="st-hajime-hint">Press Hajime on the referee's call</div>
+                  )}
+                  {scoreOpen && !fight.timer_started_at && (
                     <div className="st-time-adjust" title="Correct the time (only while the clock is stopped)">
                       <button type="button" className="st-btn small" onClick={() => setElapsed(fight.timer_elapsed_ms + (remaining == null ? -10000 : 10000))}>−10 s</button>
                       <button type="button" className="st-btn small" onClick={() => setElapsed(fight.timer_elapsed_ms + (remaining == null ? 10000 : -10000))}>+10 s</button>
@@ -555,7 +573,7 @@ function ScoreInput() {
             {sideBlock('white')}
           </div>
 
-          {pending && unit.status === 'running' && !status?.over && (
+          {pending && scoreOpen && (
             <div className={`st-confirm ${pending.side}`}>
               <span><strong>{POINT_NAME[pending.type]} ({pending.type})</strong> for {pending.side === 'red' ? 'red' : 'white'} — {unitName(pending.side)}?</span>
               <button type="button" className="st-btn go" onClick={confirmPoint}>✓ Confirm</button>
@@ -566,7 +584,20 @@ function ScoreInput() {
 
 
           <div className="tp-actions st-actions">
-            {unit.status === 'scheduled' && (
+            {unit.status === 'scheduled' && teamBout && emptyWinner(teamBout) && (
+              <button type="button" className={`tp-btn ${emptyWinner(teamBout) === 'none' ? '' : `win-${emptyWinner(teamBout)}`}`} disabled={busy}
+                title="Only when the referees have declared it"
+                onClick={() => run(async () => {
+                  await startBout(fight, teamBout, queue);
+                  const w = emptyWinner(teamBout);
+                  await finishBout({ ...fight, timer_started_at: null }, teamBout, w === 'none' ? {} : { fusen: w });
+                })}>
+                {emptyWinner(teamBout) === 'none'
+                  ? `Confirm: ${POSITION_LABELS[teamBout.position]} empty on both sides`
+                  : `Confirm no-show — ${name(fight, emptyWinner(teamBout))} wins ${POSITION_LABELS[teamBout.position]}`}
+              </button>
+            )}
+            {unit.status === 'scheduled' && !(teamBout && emptyWinner(teamBout)) && (
               <>
                 <button type="button" className="tp-btn" disabled={busy || !fight.red_entry_id || !fight.white_entry_id}
                   onClick={() => run(() => (teamBout ? startBout(fight, teamBout, queue) : startFight(fight, queue)))}>
@@ -574,14 +605,14 @@ function ScoreInput() {
                 </button>
                 {!teamBout && (
                   <>
-                    <button type="button" className="tp-btn secondary" disabled={busy} onClick={() => run(async () => { await startFight(fight, queue); await finishFightFusen('red'); })}>Red wins OO</button>
-                    <button type="button" className="tp-btn secondary" disabled={busy} onClick={() => run(async () => { await startFight(fight, queue); await finishFightFusen('white'); })}>White wins OO</button>
+                    <button type="button" className="tp-btn win-red" disabled={busy} onClick={() => run(async () => { await startFight(fight, queue); await finishFightFusen('red'); })}>Red wins OO</button>
+                    <button type="button" className="tp-btn win-white" disabled={busy} onClick={() => run(async () => { await startFight(fight, queue); await finishFightFusen('white'); })}>White wins OO</button>
                   </>
                 )}
               </>
             )}
             {unit.status === 'running' && status?.next === 'finish' && (
-              <button type="button" className="tp-btn" disabled={busy} onClick={() => finish()}>
+              <button type="button" className={`tp-btn win-${status.winner}`} disabled={busy} onClick={() => finish()}>
                 Finish — {unitName(status.winner)} wins
               </button>
             )}
@@ -593,8 +624,8 @@ function ScoreInput() {
             )}
             {unit.status === 'running' && (status?.next === 'hantei' || (rules?.hantei && unit.is_encho && timeUp && status?.draw)) && (
               <>
-                <button type="button" className="tp-btn" disabled={busy} onClick={() => finish({ decision: 'red' })}>Hantei — red</button>
-                <button type="button" className="tp-btn" disabled={busy} onClick={() => finish({ decision: 'white' })}>Hantei — white</button>
+                <button type="button" className="tp-btn win-red" disabled={busy} onClick={() => finish({ decision: 'red' })}>Hantei — red</button>
+                <button type="button" className="tp-btn win-white" disabled={busy} onClick={() => finish({ decision: 'white' })}>Hantei — white</button>
               </>
             )}
             {unit.status === 'running' && !status?.over && canSosai(bout, opts) && (
@@ -603,9 +634,9 @@ function ScoreInput() {
             )}
             {unit.status === 'running' && !status?.over && (
               <>
-                <button type="button" className="tp-btn secondary small" disabled={busy} onClick={() => finish({ fusen: 'red' })}
+                <button type="button" className="tp-btn win-red small" disabled={busy} onClick={() => finish({ fusen: 'red' })}
                   title="Injury or kiken of white: red gets two points (one in encho), white keeps the points scored">Red wins OO</button>
-                <button type="button" className="tp-btn secondary small" disabled={busy} onClick={() => finish({ fusen: 'white' })}
+                <button type="button" className="tp-btn win-white small" disabled={busy} onClick={() => finish({ fusen: 'white' })}
                   title="Injury or kiken of red: white gets two points (one in encho), red keeps the points scored">White wins OO</button>
               </>
             )}
@@ -614,13 +645,27 @@ function ScoreInput() {
           {team && !waitingForFighter(fight) && step.step === 'lineup' && fight.status === 'scheduled' && (
             <div className="tp-actions st-actions">
               <span className="tp-muted">Team did not come:</span>
-              <button type="button" className="tp-btn secondary small" disabled={busy} onClick={() => run(async () => { await startFight(fight, queue); await finishFightFusen('red'); })}>{name(fight, 'red')} wins OO</button>
-              <button type="button" className="tp-btn secondary small" disabled={busy} onClick={() => run(async () => { await startFight(fight, queue); await finishFightFusen('white'); })}>{name(fight, 'white')} wins OO</button>
+              <button type="button" className="tp-btn win-red small" disabled={busy} onClick={() => run(async () => { await startFight(fight, queue); await finishFightFusen('red'); })}>{name(fight, 'red')} wins OO</button>
+              <button type="button" className="tp-btn win-white small" disabled={busy} onClick={() => run(async () => { await startFight(fight, queue); await finishFightFusen('white'); })}>{name(fight, 'white')} wins OO</button>
             </div>
           )}
         </div>
       )}
 
+      {spiritOn && doneCats.length > 0 && (
+        <div className="st-pools">
+          <span className="tp-muted">Fighting spirit:</span>
+          {drawn.filter((c) => doneCats.includes(c.id)).map((c) => {
+            const p = proposals?.find((x) => x.category_id === c.id && x.shiaijo === court);
+            return (
+              <button key={c.id} type="button" className="tp-btn secondary small" disabled={fight?.status === 'running'}
+                title="Enter or change this table's proposal" onClick={() => setSpiritAsk(c.id)}>
+                {c.name} {p ? (p.competitor_id ? '✓' : '· skipped') : '· open'}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {courtPools.length > 0 && (
         <div className="st-pools">
           <span className="tp-muted">Pool standings:</span>
@@ -635,7 +680,9 @@ function ScoreInput() {
         <SpiritPopup key={spiritCat.id} category={spiritCat} court={court} onLater={() => spiritLater(spiritCat.id)}
           onSave={async (id) => {
             await proposeFightingSpirit(spiritCat.id, court, id);
-            setProposals((p) => [...(p ?? []), { category_id: spiritCat.id, shiaijo: court, competitor_id: id }]);
+            setProposals((p) => [...(p ?? []).filter((x) => !(x.category_id === spiritCat.id && x.shiaijo === court)),
+              { category_id: spiritCat.id, shiaijo: court, competitor_id: id }]);
+            setSpiritAsk(null);
             setMsg({ type: 'success', text: id ? `Fighting spirit proposal for ${spiritCat.name} sent to the organizer.` : `No Fighting spirit proposal for ${spiritCat.name}.` });
           }} />
       )}

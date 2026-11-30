@@ -1001,6 +1001,7 @@ test('team match board: lineups, current bout, totals', () => {
   assert.equal(t.current, 'taisho');
   assert.equal(t.totals.redWins, 1); // chuken hikiwake, taisho still running
   assert.equal(t.totals.whiteWins, 0);
+  assert.deepEqual([t.totals.redIppons, t.totals.whiteIppons], [1, 1]); // the running taisho's kote counts at once
   assert.equal(t.rows[1].result.draw, true);
   // lineup missing on one side → not ready; 5 positions + daihyosen
   const five = teamBoard(5, [b(1, 'senpo', 'scheduled', { white_competitor_id: null }), b(9, 'daihyosen', 'scheduled')], []);
@@ -1020,7 +1021,7 @@ test('team lineups: default order, empty positions, bout rows', () => {
   assert.equal(lineupProblems(3, { senpo: 'a', chuken: 'a', taisho: 'c' }).length, 1); // twice
   assert.deepEqual(lineupProblems(5, { senpo: 'a', jiho: null, chuken: 'b', fukusho: null, taisho: 'c' }), []);
   const rows = boutRows(3, { senpo: 'a', chuken: null, taisho: 'c' }, { senpo: 'x', chuken: 'y', taisho: 'z' });
-  assert.deepEqual(rows.map((r) => [r.position, r.status, r.fusen]), [['senpo', 'scheduled', null], ['chuken', 'finished', 'white'], ['taisho', 'scheduled', null]]);
+  assert.deepEqual(rows.map((r) => [r.position, r.status, r.fusen]), [['senpo', 'scheduled', null], ['chuken', 'scheduled', null], ['taisho', 'scheduled', null]]);
   assert.deepEqual(lineupOf([{ position: 'senpo', red_competitor_id: 'a', white_competitor_id: 'x' }, { position: 'daihyosen', red_competitor_id: 'a' }], 'white'), { senpo: 'x' });
 });
 
@@ -1119,4 +1120,12 @@ test('phase label: pool number, ipponshobu, KO round; waiting for a fighter', ()
   assert.equal(phaseLabel(cat, { phase: 'ko', ko_no: 3, label: 'F-3' }), 'Final');
   assert.equal(waitingForFighter({ status: 'scheduled', red_entry_id: 'a', white_entry_id: null }), true);
   assert.equal(waitingForFighter({ status: 'scheduled', red_entry_id: 'a', white_entry_id: 'b' }), false);
+});
+
+import { emptyWinner } from '../src/lib/tournament/team.js';
+test('empty position: fusen only when the table confirms the no-show', () => {
+  assert.equal(emptyWinner({ position: 'chuken', red_competitor_id: null, white_competitor_id: 'y' }), 'white');
+  assert.equal(emptyWinner({ position: 'chuken', red_competitor_id: 'a', white_competitor_id: null }), 'red');
+  assert.equal(emptyWinner({ position: 'chuken', red_competitor_id: null, white_competitor_id: null }), 'none');
+  assert.equal(emptyWinner({ position: 'senpo', red_competitor_id: 'a', white_competitor_id: 'x' }), null);
 });

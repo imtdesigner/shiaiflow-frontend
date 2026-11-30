@@ -695,3 +695,6 @@ body.guide-open .court-grid { width: calc(100vw - 3rem - 220px); }
 /* public page: thin band with the court screen phase (Break, Awarding ceremony…) */
 .pt-phase { margin: 0 0 0.75rem; padding: 0.45rem 0.9rem; border-radius: 8px; background: #711921; color: #fff; font-size: 1rem; }
 .pt-phase span { opacity: 0.85; }
+.fs-manage-row { padding: 0.5rem 0; border-top: 1px solid #eee; }
+.mg-done .mg-results { font-size: 1.2rem; padding: 0.6rem 1.4rem; }
+.ft-finish { margin-top: 0.6rem; }

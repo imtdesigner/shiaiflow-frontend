@@ -312,6 +312,18 @@ export async function correctFight(fight, category) {
 }
 
 /**
+ * Manager's Correct for a team match (owner's test 2026-11-29): the match and
+ * the picked position bout are reopened; the table scores that bout again and
+ * finishes the team match as usual.
+ */
+export async function correctTeamBout(fight, bout, category) {
+  if (fight.status === 'finished') await reopenFight(fight);
+  await reopenBout(bout);
+  await logCorrection(category, 'reopen', { match_id: fight.id, note: `${fight.label} ${bout.position}`,
+    before: { winner: fight.winner_entry_id, hikiwake: fight.is_hikiwake } });
+}
+
+/**
  * Result of a finished fight edited directly by the manager (no table needed):
  * the events are replaced, the winner set from them (or hantei / fusen), then
  * the pool is ranked again / the KO checked — conflicts show in Manage.
@@ -483,9 +495,15 @@ export function subscribeFights(tournamentId, onChange, wait = 250) {
     if (timer) return;
     timer = setTimeout(() => { const t = tables; tables = new Set(); timer = null; onChange(t); }, wait);
   };
+  // after a reconnect (wifi drop, a sleeping laptop tab) the changes in between were missed: refetch everything once
+  let joined = false;
   const channel = supabase.channel(`run:${tournamentId}`)
     .on('broadcast', { event: 'change' }, fire)
-    .subscribe();
+    .subscribe((status) => {
+      if (status !== 'SUBSCRIBED') return;
+      if (joined) fire({ payload: { table: '*' } });
+      joined = true;
+    });
   return () => { clearTimeout(timer); supabase.removeChannel(channel); };
 }
 

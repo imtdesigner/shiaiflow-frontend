@@ -243,3 +243,13 @@
 /* time correction while the clock is stopped (2026-11-28) */
 .st-time-adjust { display: flex; gap: 0.3rem; justify-content: center; margin-top: 0.4rem; }
 .st-time-adjust .st-btn.small { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
+
+/* owner's test 2026-11-29: finish / OO / hantei in the winner's colour; hikiwake stays neutral */
+.tp-btn.win-red { background: #a3121f; border-color: #a3121f; color: #fff; }
+.tp-btn.win-white { background: #fff; border: 2px solid #222; color: #222; }
+.tp-btn.win-red:hover:not(:disabled) { background: #8a0f1a; }
+.tp-btn.win-white:hover:not(:disabled) { background: #f0f0f0; }
+/* a started fight at 0:00 waits for the referee's hajime */
+.st-btn.pulse { animation: st-pulse 1.2s ease-in-out infinite; }
+@keyframes st-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(40, 160, 80, 0.7); } 50% { box-shadow: 0 0 0 0.6rem rgba(40, 160, 80, 0); } }
+.st-hajime-hint { font-size: 0.85rem; font-weight: 600; color: #2a7a45; margin-top: 0.3rem; }

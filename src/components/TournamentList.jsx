@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { matchesQuery } from '../lib/tournament/search.js';
 import { publicPath } from '../lib/tournament/days.js';
+import { tablesOpen } from '../lib/tournament/run.js';
 import { fmtDate, fmtShortDateTime } from '../lib/format.js';
 
 export { fmtDate };
@@ -18,6 +19,7 @@ export function tournamentState(t) {
       ? `Signup open until ${fmtShortDateTime(t.registration_deadline)}`
       : 'Signup open',
     cls: 'ok',
+    signup: true,
   };
 }
 
@@ -72,10 +74,14 @@ export default function TournamentList({ tournaments, query = '', past = false, 
                 <Link className="tp-btn" to={`/t/${t.id}`}>Results &amp; setup</Link>
               ) : (
                 <>
-                  <Link className="tp-btn" to={publicPath(t)}>{t.status === 'running' ? 'Live results' : 'Competitor'}</Link>
-                  <Link className="tp-btn secondary" to={`/join/${t.id}?as=editor`}>Editor (PIN)</Link>
-                  {t.status === 'running' && <Link className="tp-btn secondary" to={`/join/${t.id}?as=table`}>Table (PIN)</Link>}
-                  <Link className="tp-btn secondary" to="/login">Owner</Link>
+                  <Link className="tp-btn home-main-btn" to={publicPath(t)}>
+                    {t.status === 'running' ? 'Live results' : st.signup ? 'View / Register' : 'View'}
+                  </Link>
+                  <span className="home-door-btns">
+                    <Link className="tp-btn secondary" to={`/join/${t.id}?as=editor`}>Editor (PIN)</Link>
+                    {tablesOpen(t) && <Link className="tp-btn secondary" to={`/join/${t.id}?as=table`}>Table (PIN)</Link>}
+                    <Link className="tp-btn secondary" to="/login">Owner</Link>
+                  </span>
                 </>
               )}
             </div>

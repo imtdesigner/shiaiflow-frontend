@@ -5,7 +5,8 @@ import { entryName } from '../components/TournamentShell';
 import {
   getTournament, listBouts, listCategories, listEntriesFor, listEventsFor, resolveTournament,
 } from '../lib/api';
-import { listRunFights, subscribeFights } from '../lib/runApi';
+import { listRunFights } from '../lib/runApi';
+import { useRunChannel } from '../lib/useRunChannel';
 import { isUuid } from '../lib/tournament/days.js';
 import { slotLabel } from '../lib/tournament/ko.js';
 import { courtQueue, courtView, currentFight, elsewhereTitle, phaseLabel } from '../lib/tournament/run.js';
@@ -79,6 +80,7 @@ export default function CourtDisplay() {
   // live: only the fights and the points of what is shown (cheap); everything every 30 s below
   const loadLive = useCallback(async (tables) => {
     // status / court screen phase changed (manager's buttons, start): the tournament too
+    if (tables?.has('*')) { load(); return; }
     if (tables?.has('tournaments')) getTournament(tid).then(setTournament).catch(() => {});
     const ids = categories.filter((c) => !['registration', 'cancelled'].includes(c.status)).map((c) => c.id);
     if (!ids.length) { load(); return; }
@@ -93,7 +95,7 @@ export default function CourtDisplay() {
   }, [categories, court, load, tid]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => (tid ? subscribeFights(tid, loadLive, 300) : undefined), [tid, loadLive]);
+  useRunChannel(tid, loadLive, 300);
   // safety net: if the realtime connection drops (venue wifi), still refresh every 30 s
   useEffect(() => {
     const t = setInterval(load, 30000);
@@ -309,23 +311,26 @@ export default function CourtDisplay() {
             )}
             {isTeam(current) && !boardOf(current).ready && <p className="cd-note">Lineups are shown once both teams have confirmed them.</p>}
           </>
-        ) : view.waiting ? (
+        ) : view.elsewhere ? elsewhereBlock(true) /* owner's test 2026-11-29: the finals elsewhere in the middle, the next category below */
+        : view.waiting ? (
           <div className="cd-nextcat">
             <span className="cd-soon">next category</span>
             <strong>{byCat[view.waiting]?.name}</strong>
           </div>
-        ) : view.elsewhere ? elsewhereBlock(true) : (
+        ) : (
           <p className="cd-wait">{queue.length && queue.every((f) => f.status === 'finished') ? 'All fights on this shiaijo are finished.' : 'Waiting for the next fight…'}</p>
         )}
       </main>
 
-      {view.elsewhere && (current || view.waiting) && (
+      {view.elsewhere && current && (
         <section className="cd-band cd-elsewhere">{elsewhereBlock(false)}</section>
       )}
 
       <section className="cd-band cd-next">
         <h3>Next</h3>
-        {view.waiting ? <p className="cd-muted">The fights appear when the category starts.</p>
+        {view.waiting && view.elsewhere && !current ? (
+          <div className="cd-row cd-row-cat">Next category: <strong>{byCat[view.waiting]?.name}</strong></div>
+        ) : view.waiting ? <p className="cd-muted">The fights appear when the category starts.</p>
           : next.length === 0 && !view.nextCategory ? <p className="cd-muted">Nothing left on this shiaijo.</p> : next.map((f) => (
           <div key={f.id} className="cd-row">
             {fightInfo(f)}

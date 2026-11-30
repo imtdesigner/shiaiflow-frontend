@@ -3,13 +3,17 @@ import { Link } from 'react-router-dom';
 import {
   BackToDashboard, Message, courtGridStyle, entryName, useTournament,
 } from '../components/TournamentShell';
-import { listBouts, listEntriesFor, listEventsFor } from '../lib/api';
+import { listBouts, listEntriesFor, listEventsFor, updateTournament } from '../lib/api';
 import {
-  correctFight, editResult, getPin, keepConflicts, koState, refightFight, listRunFights, myRole, replayConflicts, resetKoFighters, resetPoolOrder,
-  setKoFighters, setPin, setPoolOrder, setScreenPhase, startCategory, subscribeFights,
+  correctFight, correctTeamBout, editResult, listMatchBouts, getPin, keepConflicts, koState, refightFight, listRunFights, myRole, replayConflicts, resetKoFighters, resetPoolOrder,
+  setFightingSpirit, setKoFighters, setPin, setPoolOrder, setScreenPhase, startCategory, startTournament,
 } from '../lib/runApi';
+import { useRunChannel } from '../lib/useRunChannel';
 import { slotLabel } from '../lib/tournament/ko.js';
-import { courtQueue, courtView, elsewhereTitle } from '../lib/tournament/run.js';
+import { POSITION_LABELS } from '../lib/tournament/team.js';
+
+const POSITION_ORDER = ['senpo', 'jiho', 'chuken', 'fukusho', 'taisho', 'daihyosen'];
+import { courtQueue, courtView, elsewhereTitle, tablesOpen } from '../lib/tournament/run.js';
 import HallSetup from '../components/HallSetup';
 import TableDevice, { COURT_SCREEN, SCOREKEEPING, courtScreenUrl } from '../components/TableDevice';
 import PoolStandings, { poolMembers, usePoolData } from '../components/PoolStandings';
@@ -20,6 +24,8 @@ import { koCheck, poolPlacesMap } from '../lib/tournament/corrections.js';
 import { fightMarks } from '../lib/tournament/poolView.js';
 import StartTournament from '../components/StartTournament';
 import ScreenPhases from '../components/ScreenPhases';
+import FinishTournament from '../components/FinishTournament';
+import { SpiritManager } from '../components/FightingSpirit';
 import { allFightsDone, phaseInfo } from '../lib/tournament/screenPhase.js';
 import './TournamentPages.css';
 
@@ -45,6 +51,7 @@ function Manage() {
   const [editing, setEditing] = useState(null); // { category, fight }
   // check after a correction (owner, 2026-11-28): what changed and what the manager must decide, in a popup
   const [check, setCheck] = useState(null); // { categoryId | null, title, message, conflicts }
+  const [teamFix, setTeamFix] = useState(null); // Correct on a team match: { fight, category, bouts } — pick the position
 
   useEffect(() => { myRole(tournamentId).then(setRole).catch(() => {}); }, [tournamentId]);
 
@@ -67,7 +74,23 @@ function Manage() {
 
   useEffect(() => { reload(); }, [reload]);
   // a change at a table may also change pool places (written after the fight): standings / KO check refetch them too
-  useEffect(() => subscribeFights(tournamentId, () => { reload(); setVersion((v) => v + 1); }, 500), [tournamentId, reload]);
+  useRunChannel(tournamentId, (tables) => {
+    if (tables.has('tournaments') || tables.has('categories') || tables.has('*')) reloadTournament();
+    reload(); setVersion((v) => v + 1);
+  }, 500);
+
+  // Correct: an individual fight is reopened; a team match asks which position bout (owner's test 2026-11-29)
+  const correct = async (f, c) => {
+    if (c?.kind !== 'team') {
+      run(() => correctFight(f, c), `${f.label} reopened on shiaijo ${f.shiaijo} — score it again in the Scorekeeping manager.`);
+      return;
+    }
+    try {
+      const bs = await listMatchBouts(f.id);
+      if (!bs.length) { run(() => correctFight(f, c), `${f.label} reopened on shiaijo ${f.shiaijo}.`); return; }
+      setTeamFix({ fight: f, category: c, bouts: bs });
+    } catch (e) { setMsg({ type: 'error', text: e.message }); }
+  };
 
   const run = async (fn, ok) => {
     setBusy(true); setMsg({ type: '', text: '' });
@@ -156,19 +179,30 @@ function Manage() {
       <p className="tp-subtitle">{tournament?.name}</p>
       <div className="manage-layout">
       <ScreenPhases tournament={tournament} busy={busy}
+        onStart={() => {
+          if (!window.confirm('Start the tournament now? The order of fights on every shiaijo is frozen.')) return;
+          run(() => startTournament(tournament, categories), 'Tournament started. Every shiaijo has its order of fights.');
+        }}
         onSet={(phase) => run(() => setScreenPhase(tournamentId, phase), phase ? `Court screens: ${phaseInfo(phase).button}.` : 'Court screens: fights.')} />
       <div className="manage-main">
       <Message type={msg.type || 'info'}>{msg.text}</Message>
-      {running && allFightsDone(fights) && !['finished', 'awarding', 'closing'].includes(tournament?.screen_phase) && (
-        <Message type="success">
-          All fights are finished.{' '}
-          <button type="button" className="tp-btn small" disabled={busy}
-            onClick={() => run(() => setScreenPhase(tournamentId, 'finished'), 'Court screens: All fights finished — Awarding ceremony soon.')}>
-            Show "All fights finished" on the court screens
-          </button>
-        </Message>
+      {(running || tournament?.status === 'finished') && allFightsDone(fights) && (
+        <div className="tp-card mg-done">
+          <h3 style={{ marginTop: 0 }}>All fights are finished</h3>
+          <div className="tp-actions">
+            {/* owner's test 2026-11-29: results, screens and Finish in one place */}
+            <Link className="tp-btn mg-results" to={`/tournament/${tournamentId}/results`}>Results →</Link>
+            {running && !['finished', 'awarding', 'closing'].includes(tournament?.screen_phase) && (
+              <button type="button" className="tp-btn secondary small" disabled={busy}
+                onClick={() => run(() => setScreenPhase(tournamentId, 'finished'), 'Court screens: All fights finished — Awarding ceremony soon.')}>
+                Show "All fights finished" on the court screens
+              </button>
+            )}
+          </div>
+          <FinishTournament tournament={tournament} allDone isOwner={role === 'owner'} onDone={reloadTournament} />
+        </div>
       )}
-      {!running && <StartTournament tournament={tournament} categories={categories} onStarted={async () => { await reloadTournament(); await reload(); }} />}
+      {!running && tournament?.status !== 'finished' && <StartTournament tournament={tournament} categories={categories} onStarted={async () => { await reloadTournament(); await reload(); }} />}
 
       <div className="tp-card">
         <h3>
@@ -193,9 +227,18 @@ function Manage() {
       <div id="g-pin" className="tp-card">
         <h3>PIN for editors and tables</h3>
         <p className="tp-muted" style={{ marginTop: 0 }}>
-          One PIN for this tournament. Before the start it lets editors change the tournament; after the start the same
-          PIN opens the tables (each picks its shiaijo: Scorekeeping manager + Court screen) and Manage. Share <strong>{joinUrl}</strong>.
+          One PIN for this tournament. Before the start it lets editors change the tournament; on the tournament day the same
+          PIN opens the tables (each picks its shiaijo: Scorekeeping manager + Court screen; they wait until the start). Share <strong>{joinUrl}</strong>.
         </p>
+        {!running && tournament?.status !== 'finished' && (
+          <p className="tp-muted">
+            Tables: {tablesOpen(tournament) ? <strong>open</strong> : <>open on the tournament day.{' '}
+              <button type="button" className="tp-btn secondary small" disabled={busy}
+                onClick={() => run(() => updateTournament(tournamentId, { tables_open_at: new Date().toISOString() }), 'Tables are open: they can join with the PIN now.')}>
+                Open tables now
+              </button></>}
+          </p>
+        )}
         <div className="tp-actions">
           <strong style={{ fontSize: '1.4rem', letterSpacing: '0.2em' }}>{pin ?? '—'}</strong>
           <button type="button" className="tp-btn secondary small" disabled={busy}
@@ -288,7 +331,7 @@ function Manage() {
                     onOrder={(pool, order) => setOrdering({ category: c, pool, order })}
                     onEdit={(f) => setEditing({ category: c, fight: f })}
                     onRefight={(f) => refight(f, c)}
-                    onCorrect={(f) => run(() => correctFight(f, c), `${f.label} reopened on shiaijo ${f.shiaijo} — score it again in the Scorekeeping manager.`)} />
+                    onCorrect={(f) => correct(f, c)} />
                 ))}
               </div>
             </div>
@@ -298,12 +341,16 @@ function Manage() {
 
       <KoFights states={koStates} entries={entries} nameOf={entryNameById} busy={busy} canCorrect={courtFree}
         marksOf={(f) => fightMarks(byId[f.category_id], f, koMarks.events, koMarks.bouts)}
-        onCorrect={(f, c) => run(() => correctFight(f, c), `${f.label} reopened on shiaijo ${f.shiaijo} — score it again in the Scorekeeping manager.`)}
+        onCorrect={correct}
         onEdit={(f, c) => setEditing({ category: c, fight: f })}
         onRefight={refight}
         onSetFighters={(c, f, red, white, reason) => run(() => setKoFighters(c, f, red, white, reason), `${f.label}: fighters changed.`)}
         onResetFighters={(c, f) => run(() => resetKoFighters(c, f), `${f.label}: back to the bracket.`)} />
 
+      {tournament?.fighting_spirit !== false && (
+        <SpiritManager categories={drawn} version={version}
+          onPick={async (categoryId, competitorId) => { await setFightingSpirit(categoryId, competitorId); await reloadTournament(); }} />
+      )}
       <CorrectionLog tournamentId={tournamentId} categories={categories} nameOf={entryNameById} version={version} />
 
       {editing && (
@@ -317,6 +364,23 @@ function Manage() {
           }, `${editing.fight.label}: result saved.`)} />
       )}
 
+      {teamFix && (
+        <div className="st-popup-back" onClick={() => setTeamFix(null)}>
+          <div className="st-popup mc-order" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="st-popup-close" onClick={() => setTeamFix(null)} title="Close">✕</button>
+            <h3>Correct {teamFix.fight.label} — which bout?</h3>
+            <p className="tp-muted">The bout is reopened on shiaijo {teamFix.fight.shiaijo}; the table scores it again and finishes the team match.</p>
+            <div className="tp-actions">
+              {[...teamFix.bouts].sort((a, b) => POSITION_ORDER.indexOf(a.position) - POSITION_ORDER.indexOf(b.position)).map((b) => (
+                <button key={b.id} type="button" className="tp-btn secondary" disabled={busy || b.status !== 'finished'}
+                  onClick={() => { const t = teamFix; setTeamFix(null); run(() => correctTeamBout(t.fight, b, t.category), `${t.fight.label} ${POSITION_LABELS[b.position]} reopened on shiaijo ${t.fight.shiaijo} — score it again in the Scorekeeping manager.`); }}>
+                  {POSITION_LABELS[b.position]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {check && (() => {
         const states = koStates.filter((st) => !check.categoryId || st.category.id === check.categoryId);
         const open = states.some((st) => st.conflicts.length);

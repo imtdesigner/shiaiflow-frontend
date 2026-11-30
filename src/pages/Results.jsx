@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BackToDashboard, Message, useTournament } from '../components/TournamentShell';
 import { SpiritList, candidateText, useResultsData } from '../components/FightingSpirit';
-import { setFightingSpirit } from '../lib/runApi';
+import { myRole, setFightingSpirit, setScreenPhase } from '../lib/runApi';
+import ScreenPhases from '../components/ScreenPhases';
+import FinishTournament from '../components/FinishTournament';
 import { fightingSpirit, placeLabel } from '../lib/tournament/results.js';
 import { fmtDate } from '../lib/format.js';
 import './TournamentPages.css';
@@ -21,6 +23,26 @@ export default function Results() {
   const [msg, setMsg] = useState('');
   const [changing, setChanging] = useState(null); // category id whose Fighting spirit is being changed
   const [printOnly, setPrintOnly] = useState(null);
+  const [role, setRole] = useState(null);
+  useEffect(() => { myRole(tournamentId).then(setRole).catch(() => {}); }, [tournamentId]);
+  const manager = ['owner', 'organizer'].includes(role);
+  const live = ['running', 'finished'].includes(tournament?.status);
+  const setPhase = async (phase) => {
+    setBusy(true); setMsg('');
+    try { await setScreenPhase(tournamentId, phase); await reloadT(); }
+    catch (e) { setMsg(e.message); }
+    finally { setBusy(false); }
+  };
+
+  // printing the results ticks the guide's Results step on this device
+  useEffect(() => {
+    const done = () => {
+      const k = `sf-guide-seen-${tournamentId}`;
+      try { const s = new Set(JSON.parse(localStorage.getItem(k) ?? '[]')); s.add('results-printed'); localStorage.setItem(k, JSON.stringify([...s])); } catch { /* private mode */ }
+    };
+    window.addEventListener('afterprint', done);
+    return () => window.removeEventListener('afterprint', done);
+  }, [tournamentId]);
 
   useEffect(() => {
     if (!printOnly) return undefined;
@@ -45,6 +67,18 @@ export default function Results() {
     <div className="tp-page">
       <BackToDashboard />
       <h2 id="g-results" className="tp-no-print">Results</h2>
+      {/* owner's test 2026-11-29: the court screen buttons and Finish here too, for the awarding */}
+      <div className={manager && live ? 'manage-layout' : ''}>
+      {manager && live && (
+        <div className="tp-no-print"><ScreenPhases tournament={tournament} busy={busy} onSet={setPhase} onStart={() => {}} /></div>
+      )}
+      <div className={manager && live ? 'manage-main' : ''}>
+      {manager && live && (
+        <div className="tp-card tp-no-print">
+          <FinishTournament tournament={tournament} isOwner={role === 'owner'} onDone={reloadT}
+            allDone={ready && drawn.every((c) => byCategory(c).results.finished)} />
+        </div>
+      )}
       <div className="rs-head">
         <h2 className="tp-print-only">{tournament.name}</h2>
         <p className="tp-subtitle">
@@ -132,6 +166,8 @@ export default function Results() {
         <button type="button" className="tp-btn" onClick={() => window.print()} disabled={!ready}>Print all</button>
         <button type="button" className="tp-btn secondary" onClick={reload}>Refresh</button>
         <Link className="tp-btn secondary" to={`/tournament/${tournamentId}/manage`}>Manage</Link>
+      </div>
+      </div>
       </div>
     </div>
   );

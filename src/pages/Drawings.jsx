@@ -10,7 +10,7 @@ import {
 import Segmented from '../components/Segmented';
 import { afterFight, myRole } from '../lib/runApi';
 import {
-  buildDraw, drawFromPools, moveEntry, newSeed, shortPoolToFill, smallCategoryFormats, swapEntries,
+  buildDraw, drawFromPools, moveEntry, newSeed, removePool, removePoolTargets, shortPoolToFill, smallCategoryFormats, swapEntries,
 } from '../lib/tournament/draw.js';
 import KoBracket from '../components/KoBracket';
 import { entriesOutsideRules, rulesText, tournamentAgeCtx } from '../lib/tournament/eligibility.js';
@@ -84,8 +84,10 @@ function PoolsView({ pools, nameOf, clubOf, tierOf, onSwap, onMove, directKo }) 
  * (its fights are rebuilt), or someone is withdrawn (before the pool started:
  * out of the pool; after: the opponents win the remaining fights by fusen).
  */
-function DrawAdjust({ category, saved, savedPools, entries, nameOf, busy, run }) {
+function DrawAdjust({ category, saved, savedPools, entries, nameOf, busy, run, running, onRebuild }) {
   const [replace, setReplace] = useState({});
+  const [removing, setRemoving] = useState(null); // { index, targets } — a short pool being removed
+  const [newPool, setNewPool] = useState([]); // walk-ins ticked for a new pool
   const placed = new Set((savedPools ?? []).flat());
   const unplaced = entries.filter((e) => !placed.has(e.id)); // late entries and walk-ins (added in Registration)
   const direct = category.pool_size === 1;
@@ -150,6 +152,51 @@ function DrawAdjust({ category, saved, savedPools, entries, nameOf, busy, run })
                   </td>
                 </tr>
               )),
+              short && !running && saved.pools.length > 1 && removing?.index !== pi && (
+                <tr key={`rm-${p.id}`}>
+                  <td>{p.number}</td>
+                  <td colSpan={4}>
+                    <button type="button" className="tp-btn secondary small" disabled={busy}
+                      title="Fewer pools: its competitors go into other pools, the bracket follows. Not a new draw."
+                      onClick={() => setRemoving({ index: pi, targets: removePoolTargets(savedPools, pi) })}>
+                      Remove pool {p.number}…
+                    </button>
+                  </td>
+                </tr>
+              ),
+              removing?.index === pi && (
+                <tr key={`rmf-${p.id}`} className="adjust-remove">
+                  <td>{p.number}</td>
+                  <td colSpan={4}>
+                    <strong>Remove pool {p.number}</strong> — its competitors go to:
+                    {members.map((id) => (
+                      <div key={id} style={{ marginTop: '0.3rem' }}>
+                        {nameOf(id)} →{' '}
+                        <select value={removing.targets[id] ?? ''} disabled={busy}
+                          onChange={(e) => setRemoving({ ...removing, targets: { ...removing.targets, [id]: Number(e.target.value) } })}>
+                          {saved.pools.map((q, qi) => qi !== pi && (
+                            <option key={q.id} value={qi}>Pool {q.number} ({(savedPools[qi] ?? []).length})</option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                    <p className="tp-muted" style={{ margin: '0.4rem 0' }}>
+                      Pools after it move up a number, every fight of the category is rebuilt from these pools and the
+                      KO bracket follows the new pool count. Nobody else changes pool. Shiaijo per fight set by hand is reset.
+                    </p>
+                    <button type="button" className="tp-btn small" disabled={busy}
+                      onClick={() => {
+                        let next;
+                        try { next = removePool(savedPools, pi, removing.targets); } catch (e) { window.alert(e.message); return; }
+                        run(async () => { await onRebuild(next); setRemoving(null); },
+                          `Pool ${p.number} removed; ${saved.pools.length - 1} pools, fights and bracket rebuilt.`);
+                      }}>
+                      Remove pool {p.number}
+                    </button>{' '}
+                    <button type="button" className="tp-btn secondary small" disabled={busy} onClick={() => setRemoving(null)}>Cancel</button>
+                  </td>
+                </tr>
+              ),
               short && unplaced.length > 0 && (
                 <tr key={`add-${p.id}`}>
                   <td>{p.number}</td>
@@ -173,6 +220,32 @@ function DrawAdjust({ category, saved, savedPools, entries, nameOf, busy, run })
           })}
         </tbody>
       </table>
+      {!direct && !running && unplaced.length >= 2 && (
+        <div className="tp-card" style={{ marginTop: '0.75rem' }}>
+          <strong>New pool from walk-ins</strong>
+          <p className="tp-muted" style={{ margin: '0.3rem 0' }}>
+            Tick 2–{Math.max(2, category.pool_size)} of them: they become pool {saved.pools.length + 1}. Nobody else changes
+            pool; every fight of the category is rebuilt and the KO bracket follows the new pool count.
+          </p>
+          {unplaced.map((e) => (
+            <label key={e.id} style={{ marginRight: '0.8rem' }}>
+              <input type="checkbox" checked={newPool.includes(e.id)} disabled={busy}
+                onChange={(ev) => setNewPool(ev.target.checked ? [...newPool, e.id] : newPool.filter((x) => x !== e.id))} />
+              {' '}{nameOf(e.id)}
+            </label>
+          ))}
+          <div style={{ marginTop: '0.4rem' }}>
+            <button type="button" className="tp-btn small" disabled={busy || newPool.length < 2 || newPool.length > Math.max(2, category.pool_size)}
+              onClick={() => {
+                const members = newPool.filter((id) => unplaced.some((e) => e.id === id));
+                run(async () => { await onRebuild([...savedPools, members]); setNewPool([]); },
+                  `Pool ${saved.pools.length + 1} added; ${saved.pools.length + 1} pools, fights and bracket rebuilt.`);
+              }}>
+              Make pool {saved.pools.length + 1}
+            </button>
+          </div>
+        </div>
+      )}
     </details>
   );
 }
@@ -634,6 +707,16 @@ function Drawings() {
             entries={entries}
             nameOf={nameOf}
             busy={busy}
+            running={tournament?.status === 'running'}
+            onRebuild={async (pools) => {
+              const d = drawFromPools(pools, { poolSize: category.pool_size, advancing: category.advancing, custom });
+              if (d.problems.length) throw new Error(d.problems.join(' '));
+              let c = await saveDraw(category, { ...d, seed: category.draw_seed ?? null }, tournament);
+              if (category.ko_template_edited && d.koCode !== category.ko_template_code) {
+                c = await updateCategory(category.id, { ko_template_edited: false });
+              }
+              replaceCategory(c);
+            }}
             run={async (fn, ok) => {
               setBusy(true); setMsg({ type: '', text: '' });
               try { await fn(); await reload(); setMsg({ type: 'success', text: ok }); }

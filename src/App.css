@@ -549,6 +549,16 @@ html, body {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
+  flex: 1 1 100%;
+  align-items: center;
+}
+
+/* public page button left, the doors (Editor / Table / Owner) right */
+.home-door-btns {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-left: auto;
 }
 
 /* number of accounts waiting for the admins, next to the Admin link */

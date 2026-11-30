@@ -271,3 +271,18 @@ export function elsewhereTitle(fights) {
   const ko = fights.every((f) => f.phase === 'ko' || f.phase === 'daihyosen');
   return ko ? `FINALS on Shiaijo ${courts}` : `goes on on Shiaijo ${courts}`;
 }
+
+/**
+ * Can the Table door be used (owner's test 2026-11-29)? While running; before
+ * the start on the tournament day from midnight (Croatian time) or once the
+ * manager opened the tables; never after the tournament is finished.
+ * Same rule as SQL claim_tournament.
+ */
+export function tablesOpen(t, now = new Date()) {
+  if (!t) return false;
+  if (t.status === 'running') return true;
+  if (t.status === 'finished') return false;
+  if (t.tables_open_at) return true;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zagreb' }).format(now); // YYYY-MM-DD
+  return !!t.start_date && t.start_date <= today;
+}

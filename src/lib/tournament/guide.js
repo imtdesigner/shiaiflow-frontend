@@ -154,8 +154,9 @@ export function phaseSteps(phase, t, {
     ];
     case 'finished': return [
       step('fights', 'Fights', true, 'All fights are finished.', 'manage'),
-      step('spirit', 'Results', seen.has('results'), 'Confirm the Fighting spirit and print the results for the awards.', 'results', 'g-results'),
-      step('results', 'Public', false, 'Results are on the public page.', 'public'),
+      // owner's test 2026-11-29: printing the results ticks it; Finish tournament closes the guide
+      step('spirit', 'Results', seen.has('results-printed'), 'Confirm the Fighting spirit and print the results for the awards.', 'results', 'g-results'),
+      step('finish', 'Finish', t?.status === 'finished', 'Finish the tournament in Manage: it moves to the past tournaments, its results stay on the public page.', 'manage', 'g-finish'),
     ];
     default: return [
       step('results', 'Results', true, 'This tournament is over — its results stay on the public page.', 'public'),

@@ -71,7 +71,7 @@ async function listEditions(slug) {
  */
 export async function listPublicTournaments({ past = false } = {}) {
   const rows = unwrap(await supabase.from('tournaments')
-    .select('id, name, slug, logo_url, start_date, end_date, venue, city, country, status, registration_open, registration_deadline, categories(name, kind, sort_order)')
+    .select('id, name, slug, logo_url, start_date, end_date, venue, city, country, status, tables_open_at, registration_open, registration_deadline, categories(name, kind, sort_order)')
     .eq('is_public', true)
     .order('start_date', { ascending: true, nullsFirst: false })
     .limit(200));

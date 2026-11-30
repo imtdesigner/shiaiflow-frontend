@@ -69,6 +69,9 @@ export function teamBoard(teamSize, bouts, events, options) {
     })),
     options,
   );
+  // owner's test 2026-11-29: an ippon of the bout in progress shows in the totals at once; wins only when finished
+  const live = rows.find((r) => r.status === 'running' && r.position !== 'daihyosen');
+  if (live) { totals.redIppons += live.result.redIppons; totals.whiteIppons += live.result.whiteIppons; }
   return { ready, rows, current, totals };
 }
 
@@ -123,14 +126,9 @@ export function boutRows(teamSize, red, white) {
   return POSITIONS[sizeOf(teamSize)].map((position) => {
     const r = red[position] ?? null;
     const w = white[position] ?? null;
-    const empty = !r || !w;
-    return {
-      position,
-      red_competitor_id: r,
-      white_competitor_id: w,
-      status: empty ? 'finished' : 'scheduled',
-      fusen: r && !w ? 'red' : w && !r ? 'white' : null,
-    };
+    // an empty position stays a bout to come (owner's test 2026-11-29): the referees declare the fusen
+    // when it is its turn, the table then presses "Confirm no-show" (emptyWinner) — no result before that
+    return { position, red_competitor_id: r, white_competitor_id: w, status: 'scheduled', fusen: null };
   });
 }
 
@@ -181,4 +179,12 @@ export function teamMatchSummary(match, teamSize, bouts, events, options) {
     bout: { events: events.filter((e) => e.bout_id === b.id), decision: b.decision, fusen: b.fusen, encho: !!b.is_encho },
   })), options);
   return { winner: r.winner, redIppons: r.redIppons, whiteIppons: r.whiteIppons };
+}
+
+/** A bout with an empty position: the side that wins it by fusen ('red' | 'white'), 'none' when both are empty, else null. */
+export function emptyWinner(bout) {
+  if (!bout || bout.position === 'daihyosen') return null;
+  const r = !!bout.red_competitor_id; const w = !!bout.white_competitor_id;
+  if (r && w) return null;
+  return r ? 'red' : w ? 'white' : 'none';
 }

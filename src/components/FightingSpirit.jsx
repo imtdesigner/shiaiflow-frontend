@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listEntriesFor, listPools, listTournamentFights } from '../lib/api';
 import { listFightingSpirit, listTeamMembers } from '../lib/runApi';
-import { categoryResults } from '../lib/tournament/results.js';
+import { categoryResults, fightingSpirit as fightingSpiritOf } from '../lib/tournament/results.js';
 import { entryName } from './TournamentShell';
 
 const personName = (c) => (c ? c.display_name || `${c.last_name}${c.first_name ? ` ${c.first_name}` : ''}` : '—');
@@ -114,5 +114,73 @@ export function SpiritPopup({ category, court, onSave, onLater }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Manage card (owner's test 2026-11-29: while the tournament runs everything
+ * is done in Manage or at the table): per category the tables' proposals and
+ * the organizer's pick — same choices as on the Results page.
+ */
+export function SpiritManager({ categories, version, onPick }) {
+  const [open, setOpen] = useState(false);
+  if (!categories.length) return null;
+  // loaded only while open: live changes would otherwise refetch every entry of the tournament
+  return (
+    <details id="g-spirit" className="tp-card" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary><h3 style={{ display: 'inline' }}>Fighting spirit</h3> <span className="tp-muted">· proposals of the tables and your pick</span></summary>
+      {open && <SpiritBody categories={categories} version={version} onPick={onPick} />}
+    </details>
+  );
+}
+
+function SpiritBody({ categories, version, onPick }) {
+  const { ready, error, reload, byCategory } = useResultsData(categories);
+  const [changing, setChanging] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { reload(); }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = async (categoryId, competitorId) => {
+    setBusy(true); setMsg('');
+    try { await onPick(categoryId, competitorId); await reload(); setChanging(null); }
+    catch (e) { setMsg(e.message); }
+    finally { setBusy(false); }
+  };
+  return (
+    <>
+      {(error || msg) && <p className="tp-message error">{error || msg}</p>}
+      {!ready ? <p>Loading…</p> : categories.map((c) => {
+        const d = byCategory(c);
+        const fs = fightingSpiritOf(c, d.proposals);
+        const person = (id) => d.candidates.find((x) => x.competitorId === id);
+        const tables = d.proposals.filter((p) => p.competitor_id);
+        const skipped = d.proposals.filter((p) => !p.competitor_id);
+        return (
+          <div key={c.id} className="fs-manage-row">
+            <strong>{c.name}</strong>{' · '}
+            {fs.competitorId ? <strong>{candidateText(person(fs.competitorId))}</strong> : <span className="tp-muted">not chosen</span>}
+            {fs.from === 'organizer' && <span className="tp-muted"> (your pick)</span>}
+            {fs.from === 'table' && <span className="tp-muted"> (table's proposal)</span>}
+            <div className="tp-muted">
+              {tables.length === 0 && skipped.length === 0 && 'No proposal yet (each table is asked after its last fight of the category). '}
+              {tables.map((p) => `Shiaijo ${p.shiaijo} → ${candidateText(person(p.competitor_id))}`).join('; ')}
+              {skipped.length > 0 && `${tables.length ? '; ' : ''}${skipped.map((p) => `shiaijo ${p.shiaijo} skipped`).join('; ')}`}
+            </div>
+            <div className="tp-actions">
+              {!fs.competitorId && fs.picks.length > 1 && fs.picks.map((id) => (
+                <button key={id} type="button" className="tp-btn small" disabled={busy} onClick={() => pick(c.id, id)}>{person(id)?.name ?? '—'}</button>
+              ))}
+              <button type="button" className="tp-btn secondary small" onClick={() => setChanging(changing === c.id ? null : c.id)}>
+                {changing === c.id ? 'Close' : 'Choose by hand…'}
+              </button>
+              {fs.from === 'organizer' && (
+                <button type="button" className="tp-btn secondary small" disabled={busy} onClick={() => pick(c.id, null)}>Back to the tables' proposal</button>
+              )}
+            </div>
+            {changing === c.id && <SpiritList candidates={d.candidates} selected={fs.competitorId} disabled={busy} onPick={(id) => pick(c.id, id)} />}
+          </div>
+        );
+      })}
+    </>
   );
 }

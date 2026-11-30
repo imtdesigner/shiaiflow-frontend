@@ -11,7 +11,7 @@ import { OrganizerLine, fmtDate } from '../components/TournamentList';
 import { CATEGORY_GAP_SECONDS, breakSeconds, clockAt, courtSchedule, isUuid, tournamentDays } from '../lib/tournament/days.js';
 import { dayProgram, programForDay } from '../lib/tournament/program.js';
 import { askedConsents, signupProblems, signupSettings } from '../lib/tournament/signup.js';
-import { subscribeFights } from '../lib/runApi';
+import { useRunChannel } from '../lib/useRunChannel';
 import { directKoQualifiers } from '../lib/tournament/draw.js';
 import { slotLabel, thirdPlaceFight } from '../lib/tournament/ko.js';
 import { courtQueue, koRoundLabel, matchSeconds } from '../lib/tournament/run.js';
@@ -97,6 +97,7 @@ function PublicTournament({ tournamentId, editions = [], slug = null }) {
   // the rest (entries, draws) once a minute while the tournament runs
   const loadLive = useCallback(async (tables) => {
     // court screen phase / status changed: the tournament too (thin band above the tabs)
+    if (tables?.has('*')) { load(); return; }
     if (tables?.has('tournaments')) getTournament(tournamentId).then(setTournament).catch(() => {});
     const drawnIds = categories.filter((c) => c.status !== 'registration').map((c) => c.id);
     const teamIds = new Set(categories.filter((c) => c.kind === 'team').map((c) => c.id));
@@ -113,9 +114,8 @@ function PublicTournament({ tournamentId, editions = [], slug = null }) {
 
   useEffect(() => { load(); }, [load]);
   const running0 = tournament?.status === 'running';
-  // live while running, and on the day once the manager switches a court screen phase (warmup, opening…)
-  const live0 = running0 || !!tournament?.screen_phase;
-  useEffect(() => (live0 ? subscribeFights(tournamentId, loadLive, 1000) : undefined), [live0, tournamentId, loadLive]);
+  // live until the tournament is finished: the start and the court screen phases (warmup, opening…) show at once
+  useRunChannel(tournamentId, loadLive, 1000, !!tournament && tournament.status !== 'finished');
   useEffect(() => {
     if (!running0) return undefined;
     const t = setInterval(load, 60000);
