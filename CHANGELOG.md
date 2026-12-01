@@ -3,6 +3,7 @@
 One line per deploy (newest first). The app shows `version · build date · commit` bottom left;
 every deploy is tagged `YYYY.MM.DD-n` in git. Rollback: Netlify → Deploys → pick a deploy → Publish deploy.
 
+- **2026.12.01-1** · 0.3.0 — table: a team lineup being typed in is no longer reset when another court starts a category
 - **2026.11.30-3** · 0.3.0 — setup guide also on Results, Paper backup and the setup wizard
 - **2026.11.30-2** · 0.3.0 — home page: Past tournaments link opens the Past tab
 - **2026.11.30-1** · 0.3.0 — after the 29.11. solo test: live updates stay connected (court screens no longer late), tables open on the tournament day / Open tables now, left Start starts; court screen finals + bigger texts + live team ippons; table time cap, Hajime hint, winner colours, no-show confirm, points after time up; Fighting spirit at the table and in Manage; Correct per team bout; Results → and Finish tournament; Remove pool / New pool from walk-ins; K171–K201; home page View / Register
