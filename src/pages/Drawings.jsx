@@ -27,7 +27,7 @@ const FORMAT_LABEL = { roundRobin: 'Round robin', directKo: 'Direct KO' };
  * Pools; with onSwap/onMove the organizer can edit them: click a name to pick
  * it, click another name to swap the two, or "Move here" to move it.
  */
-function PoolsView({ pools, nameOf, clubOf, tierOf, onSwap, onMove, directKo }) {
+function PoolsView({ pools, nameOf, clubOf, tierOf, onSwap, onMove, directKo, absent }) {
   const [picked, setPicked] = useState(null);
   const editable = !!onSwap;
   const pick = (id) => {
@@ -65,7 +65,9 @@ function PoolsView({ pools, nameOf, clubOf, tierOf, onSwap, onMove, directKo }) 
                     <button type="button" className={`tp-pick ${picked === id ? 'picked' : ''}`} onClick={() => pick(id)}>
                       {nameOf(id)}
                     </button>
-                  ) : nameOf(id)}
+                  ) : absent?.has(id)
+                    ? <strong className="tp-absent" title="Not marked present">{nameOf(id)}</strong>
+                    : nameOf(id)}
                   {tierOf?.(id) && <span className={`tp-badge ${tierOf(id) <= 3 ? 'ok' : ''}`} title={TIER_LABELS[tierOf(id)]}>{tierOf(id)}</span>}
                   {clubOf?.(id) && <span className="tp-muted"> · {clubOf(id)}</span>}
                 </li>
@@ -84,7 +86,7 @@ function PoolsView({ pools, nameOf, clubOf, tierOf, onSwap, onMove, directKo }) 
  * (its fights are rebuilt), or someone is withdrawn (before the pool started:
  * out of the pool; after: the opponents win the remaining fights by fusen).
  */
-function DrawAdjust({ category, saved, savedPools, entries, nameOf, busy, run, running, onRebuild }) {
+function DrawAdjust({ category, saved, savedPools, entries, nameOf, busy, run, running, confirmed, onRebuild }) {
   const [replace, setReplace] = useState({});
   const [removing, setRemoving] = useState(null); // { index, targets } — a short pool being removed
   const [newPool, setNewPool] = useState([]); // walk-ins ticked for a new pool
@@ -99,7 +101,7 @@ function DrawAdjust({ category, saved, savedPools, entries, nameOf, busy, run, r
   const koTemplate = category.ko_template ?? (category.ko_template_code ? getTemplate(category.ko_template_code) : null);
   const fillFirst = unplaced.length ? shortPoolToFill(shortIdx, saved.pools.length, koTemplate) : null;
   return (
-    <details id="g-adjust" style={{ marginTop: '1rem' }} open={unplaced.length > 0}>
+    <details id="g-adjust" style={{ marginTop: '1rem' }} open={!confirmed || unplaced.length > 0}>
       <summary className="tp-muted">
         Adjust the draw — presence on the day
         {absent.length ? ` · ${absent.length} not marked present` : ' · everyone present'}
@@ -699,8 +701,10 @@ function Drawings() {
             Saved draw
             {category.ko_template_code && <> · system <span className="tp-badge">{category.ko_template_code}</span></>}
           </h3>
-          <PoolsView pools={savedPools} nameOf={nameOf} clubOf={clubOf} tierOf={tierOf} directKo={category.pool_size === 1} />
+          <PoolsView pools={savedPools} nameOf={nameOf} clubOf={clubOf} tierOf={tierOf} directKo={category.pool_size === 1}
+            absent={new Set(entries.filter((e) => !e.checked_in).map((e) => e.id))} />
           <DrawAdjust
+            confirmed={confirmed}
             category={category}
             saved={saved}
             savedPools={savedPools}

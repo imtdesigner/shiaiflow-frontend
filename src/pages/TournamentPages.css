@@ -698,3 +698,6 @@ body.guide-open .court-grid { width: calc(100vw - 3rem - 220px); }
 .fs-manage-row { padding: 0.5rem 0; border-top: 1px solid #eee; }
 .mg-done .mg-results { font-size: 1.2rem; padding: 0.6rem 1.4rem; }
 .ft-finish { margin-top: 0.6rem; }
+
+/* Drawings: saved pools — not marked present (owner, 2026-12-01) */
+.tp-absent { color: #c0182a; font-weight: 700; }
