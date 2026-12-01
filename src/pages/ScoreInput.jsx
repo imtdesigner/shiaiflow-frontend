@@ -55,6 +55,7 @@ function ScoreInput() {
   // a point waits for the table's confirmation (after the chief referee's call): the time keeps running until then
   const [pending, setPending] = useState(null); // { side, type }
   const [loadedFor, setLoadedFor] = useState(null); // fight whose events / bouts are loaded
+  const [timeCover, setTimeCover] = useState(null); // fight id whose time corrections are uncovered
   const [teamInfo, setTeamInfo] = useState(null); // team match: { red, white: { name, members } } + lineup defaults
   const [pickedId, setPickedId] = useState(null);
   const [manualTimeUp, setManualTimeUp] = useState(false);
@@ -166,6 +167,13 @@ function ScoreInput() {
   }, [fight?.id, fight?.red_entry_id, fight?.white_entry_id, isTeamFight, redTeamId, whiteTeamId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { reloadEvents(); setManualTimeUp(false); }, [reloadEvents]);
+  // the time cover closes again on Hajime and by itself after 20 s
+  useEffect(() => {
+    if (!timeCover) return undefined;
+    if (fight?.timer_started_at || fight?.id !== timeCover) { setTimeCover(null); return undefined; }
+    const t = setTimeout(() => setTimeCover(null), 20000);
+    return () => clearTimeout(t);
+  }, [timeCover, fight?.id, fight?.timer_started_at, fight?.timer_elapsed_ms]);
 
   // realtime: other screens on this court (and the manager) see the same
   // (owner's test 2026-11-29: Start category stayed grey after the start — the tournament is reloaded on its change)
@@ -554,14 +562,20 @@ function ScoreInput() {
                   {unit.status === 'running' && !status?.over && !timeUp && !fight.timer_started_at && !fight.timer_elapsed_ms && (
                     <div className="st-hajime-hint">Press Hajime on the referee's call</div>
                   )}
-                  {scoreOpen && !fight.timer_started_at && (
-                    <div className="st-time-adjust" title="Correct the time (only while the clock is stopped)">
+                  {/* owner, 2026-12-01: time corrections behind a cover, so no stray click changes the clock */}
+                  {scoreOpen && !fight.timer_started_at && (timeCover !== fight.id ? (
+                    <div className="st-time-adjust">
+                      <button type="button" className="st-time-cover" onClick={() => setTimeCover(fight.id)}>Correct time…</button>
+                    </div>
+                  ) : (
+                    <div className="st-time-adjust open" title="Correct the time (only while the clock is stopped)">
                       <button type="button" className="st-btn small" onClick={() => setElapsed(fight.timer_elapsed_ms + (remaining == null ? -10000 : 10000))}>−10 s</button>
                       <button type="button" className="st-btn small" onClick={() => setElapsed(fight.timer_elapsed_ms + (remaining == null ? 10000 : -10000))}>+10 s</button>
                       <button type="button" className="st-btn small" disabled={!fight.timer_elapsed_ms}
                         onClick={() => { if (window.confirm('Set the clock back to the start of this fight?')) setElapsed(0); }}>Reset time</button>
+                      <button type="button" className="st-btn small" onClick={() => setTimeCover(null)}>Done</button>
                     </div>
-                  )}
+                  ))}
                 </>
               ) : (
                 unit.status === 'running' && !status?.over && (

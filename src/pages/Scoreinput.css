@@ -253,3 +253,8 @@
 .st-btn.pulse { animation: st-pulse 1.2s ease-in-out infinite; }
 @keyframes st-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(40, 160, 80, 0.7); } 50% { box-shadow: 0 0 0 0.6rem rgba(40, 160, 80, 0); } }
 .st-hajime-hint { font-size: 0.85rem; font-weight: 600; color: #2a7a45; margin-top: 0.3rem; }
+
+/* owner, 2026-12-01: time corrections behind a cover */
+.st-time-cover { background: none; border: 1px dashed #999; border-radius: 4px; color: #666; font-size: 0.8rem; padding: 0.2rem 0.6rem; cursor: pointer; }
+.st-time-cover:hover { color: #222; border-color: #444; }
+.st-time-adjust.open { background: #fff7e0; border: 1px solid #e0b84c; border-radius: 6px; padding: 0.3rem; }
