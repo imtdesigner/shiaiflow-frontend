@@ -524,7 +524,7 @@ function ScoreInput() {
           )}
           {team && step.step === 'finish' && (
             <div className="tp-actions st-actions">
-              <button type="button" className="tp-btn" disabled={busy} onClick={() => run(async () => {
+              <button type="button" className={`tp-btn${step.winner ? ` win-${step.winner}` : ''}`} disabled={busy} onClick={() => run(async () => {
                 const out = await finishFight(fight, { winner: step.winner }, category);
                 setPickedId(null);
                 if (out?.message) setMsg({ type: 'info', text: out.message });
