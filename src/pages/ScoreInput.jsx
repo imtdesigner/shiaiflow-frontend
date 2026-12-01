@@ -133,11 +133,15 @@ function ScoreInput() {
   // another fight on screen: start empty, never with the previous fight's score
   useEffect(() => { setEvents([]); setBouts([]); setPending(null); }, [fight?.id]);
 
-  // team match: both teams' members (lineup choices, names) and the proposed lineups
+  // team match: both teams' members (lineup choices, names) and the proposed lineups.
+  // Recomputed only when the match or its teams change — not on every entries reload
+  // (a Start category elsewhere reloads them and used to wipe a lineup being typed in).
+  const teamOf = (id) => entries.find((e) => e.id === id)?.team;
+  const redTeamId = isTeamFight && fight ? teamOf(fight.red_entry_id)?.id ?? null : null;
+  const whiteTeamId = isTeamFight && fight ? teamOf(fight.white_entry_id)?.id ?? null : null;
   useEffect(() => {
     setTeamInfo(null);
     if (!isTeamFight || !fight) return;
-    const teamOf = (id) => entries.find((e) => e.id === id)?.team;
     const red = teamOf(fight.red_entry_id);
     const white = teamOf(fight.white_entry_id);
     if (!red || !white) return;
@@ -159,7 +163,7 @@ function ScoreInput() {
       } catch (e) { setMsg({ type: 'error', text: e.message }); }
     })();
     return () => { gone = true; };
-  }, [fight?.id, fight?.red_entry_id, fight?.white_entry_id, isTeamFight, entries]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fight?.id, fight?.red_entry_id, fight?.white_entry_id, isTeamFight, redTeamId, whiteTeamId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { reloadEvents(); setManualTimeUp(false); }, [reloadEvents]);
 
