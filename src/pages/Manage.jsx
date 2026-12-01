@@ -172,21 +172,8 @@ function Manage() {
     );
   }
 
-  return (
-    <div className="tp-page">
-      <BackToDashboard />
-      <h2>Manage tournament</h2>
-      <p className="tp-subtitle">{tournament?.name}</p>
-      <div className="manage-layout">
-      <ScreenPhases tournament={tournament} busy={busy}
-        onStart={() => {
-          if (!window.confirm('Start the tournament now? The order of fights on every shiaijo is frozen.')) return;
-          run(() => startTournament(tournament, categories), 'Tournament started. Every shiaijo has its order of fights.');
-        }}
-        onSet={(phase) => run(() => setScreenPhase(tournamentId, phase), phase ? `Court screens: ${phaseInfo(phase).button}.` : 'Court screens: fights.')} />
-      <div className="manage-main">
-      <Message type={msg.type || 'info'}>{msg.text}</Message>
-      {(running || tournament?.status === 'finished') && allFightsDone(fights) && (
+  // owner's test 2026-12-01: the All fights finished card also at the bottom of the page
+  const doneCard = (running || tournament?.status === 'finished') && allFightsDone(fights) && (
         <div className="tp-card mg-done">
           <h3 style={{ marginTop: 0 }}>All fights are finished</h3>
           <div className="tp-actions">
@@ -201,7 +188,23 @@ function Manage() {
           </div>
           <FinishTournament tournament={tournament} allDone isOwner={role === 'owner'} onDone={reloadTournament} />
         </div>
-      )}
+      );
+
+  return (
+    <div className="tp-page">
+      <BackToDashboard />
+      <h2>Manage tournament</h2>
+      <p className="tp-subtitle">{tournament?.name}</p>
+      <div className="manage-layout">
+      <ScreenPhases tournament={tournament} busy={busy}
+        onStart={() => {
+          if (!window.confirm('Start the tournament now? The order of fights on every shiaijo is frozen.')) return;
+          run(() => startTournament(tournament, categories), 'Tournament started. Every shiaijo has its order of fights.');
+        }}
+        onSet={(phase) => run(() => setScreenPhase(tournamentId, phase), phase ? `Court screens: ${phaseInfo(phase).button}.` : 'Court screens: fights.')} />
+      <div className="manage-main">
+      <Message type={msg.type || 'info'}>{msg.text}</Message>
+      {doneCard}
       {!running && tournament?.status !== 'finished' && <StartTournament tournament={tournament} categories={categories} onStarted={async () => { await reloadTournament(); await reload(); }} />}
 
       <div className="tp-card">
@@ -352,6 +355,7 @@ function Manage() {
           onPick={async (categoryId, competitorId) => { await setFightingSpirit(categoryId, competitorId); await reloadTournament(); }} />
       )}
       <CorrectionLog tournamentId={tournamentId} categories={categories} nameOf={entryNameById} version={version} />
+      {doneCard}
 
       {editing && (
         <EditResultDialog category={editing.category} fight={editing.fight} nameOf={entryNameById} busy={busy} onClose={() => setEditing(null)}
