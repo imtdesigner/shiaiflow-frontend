@@ -1,13 +1,13 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>QR posters</title><style>
-/* A4 QR posters for Umi-no-bushi (Split, 5.12.2026): ShiaiFlow band on top, QR in the middle.
+/* A4 QR posters for Umi-no-bushi (Split, 5.12.2026): ShiaiFlow brand on top (light on ink: no colour fills), QR in the middle.
    PDF: Chrome headless --allow-file-access-from-files --print-to-pdf (run from the repo root). */
 @page { size: A4; margin: 0 }
 * { box-sizing: border-box }
 body { margin: 0; font-family: 'Avenir Next', 'Segoe UI', Helvetica, sans-serif; color: #2b1a14;
   -webkit-print-color-adjust: exact; print-color-adjust: exact }
 .p { width: 210mm; height: 297mm; display: flex; flex-direction: column; page-break-after: always; overflow: hidden }
-.brand { background: #ebb93e; padding: 16mm 12mm 12mm; text-align: center; position: relative }
-.brand::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 4mm; background: #711921 }
+.brand { padding: 18mm 12mm 0; text-align: center }
+.rule { margin: 8mm auto 0; width: 70mm; height: 1.6mm; background: linear-gradient(90deg, #711921 50%, #0f8eb9 50%); border-radius: 1mm }
 .logo { font-size: 66pt; font-weight: 700; line-height: 1; letter-spacing: -0.01em }
 .logo .s { color: #711921 } .logo .f { color: #0f8eb9 }
 .kanji { font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', sans-serif; font-weight: 600;
@@ -19,12 +19,12 @@ h1 { font-size: 36pt; font-weight: 700; color: #711921; margin: 0 0 3mm; line-he
 .qr { padding: 6mm; border: 1.2mm solid #711921; border-radius: 7mm; background: #fff }
 .qr img { width: 105mm; height: 105mm; display: block }
 .url { margin-top: 7mm; font-size: 17pt; font-weight: 600; color: #0f8eb9; letter-spacing: 0.02em }
-.foot { background: #711921; color: #fbf3e2; text-align: center; padding: 5mm; font-size: 13pt; letter-spacing: 0.08em }
-.foot b { color: #ebb93e; font-weight: 600 }
+.foot { margin: 0 18mm; border-top: 0.4mm solid #711921; color: #4a2a1e; text-align: center; padding: 5mm 0 12mm; font-size: 13pt; letter-spacing: 0.08em }
+.foot b { color: #711921; font-weight: 600 }
 </style></head><body>
 <div class="p">
   <div class="brand"><div class="logo"><span class="s">Shiai</span><span class="f">Flow</span></div>
-    <div class="kanji">試合フロー</div><div class="motto">taikai made simple</div></div>
+    <div class="kanji">試合フロー</div><div class="motto">taikai made simple</div><div class="rule"></div></div>
   <div class="body"><h1>Follow the tournament live</h1>
     <p class="sub">Draw, schedule, results and your next fight</p>
     <div class="qr"><img src="../../docs/split-qr-uminobushi.svg"></div>
@@ -33,7 +33,7 @@ h1 { font-size: 36pt; font-weight: 700; color: #711921; margin: 0 0 3mm; line-he
 </div>
 <div class="p">
   <div class="brand"><div class="logo"><span class="s">Shiai</span><span class="f">Flow</span></div>
-    <div class="kanji">試合フロー</div><div class="motto">taikai made simple</div></div>
+    <div class="kanji">試合フロー</div><div class="motto">taikai made simple</div><div class="rule"></div></div>
   <div class="body"><h1>How did it go?</h1>
     <p class="sub">1–2 minutes of feedback helps us<br>make the next tournament better</p>
     <div class="qr"><img src="../../docs/split-qr-anketa.svg"></div>
