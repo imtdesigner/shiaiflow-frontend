@@ -547,6 +547,9 @@ body.guide-open .court-grid { width: calc(100vw - 3rem - 220px); }
 .pb-title { font-size: 1.2rem; margin: 0 0 0.6rem; }
 .pb-fights th, .pb-fights td { border: 1px solid #bbb; padding: 0.3rem 0.4rem; height: 1.9rem; vertical-align: middle; }
 .pb-box { width: 4.5rem; }
+.pb-fights tr.pb-team td { border-top: 2px solid #444; }
+.pb-fights tr.pb-bout td { color: #555; }
+.pb-fights tr.pb-bout td.pb-label { text-align: right; }
 .pb-box.small { width: 2rem; }
 .pb-club { color: #777; font-size: 0.85em; }
 .pb-label { white-space: nowrap; }

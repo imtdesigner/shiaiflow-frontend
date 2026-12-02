@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BackToDashboard, Message, entryName, useTournament } from '../components/TournamentShell';
 import KoBracket from '../components/KoBracket';
@@ -6,6 +6,7 @@ import Segmented from '../components/Segmented';
 import { listEntriesFor, listPools, listTournamentFights } from '../lib/api';
 import { courtQueue } from '../lib/tournament/run.js';
 import { slotLabel, thirdPlaceFight } from '../lib/tournament/ko.js';
+import { POSITIONS, POSITION_LABELS } from '../lib/tournament/team.js';
 import './TournamentPages.css';
 
 /**
@@ -86,15 +87,30 @@ export default function PaperBackup() {
                 </tr>
               </thead>
               <tbody>
-                {queue.map((f, i) => (
-                  <tr key={f.id}>
-                    <td>{i + 1}</td>
-                    <td className="pb-label"><strong>{f.label}</strong></td>
-                    <td>{byId[f.category_id]?.name}</td>
-                    <td>{side(f, 'red')}</td><td /><td /><td /><td />
-                    <td>{side(f, 'white')}</td><td />
-                  </tr>
-                ))}
+                {queue.map((f, i) => {
+                  const c = byId[f.category_id];
+                  // team match (owner, 2026-12-02): a row per position + daihyosen under the team row, fighter names written in
+                  const bouts = c?.kind === 'team' ? [...(POSITIONS[c.team_size] ?? POSITIONS[3]), 'daihyosen'] : [];
+                  return (
+                    <Fragment key={f.id}>
+                      <tr className={bouts.length ? 'pb-team' : ''}>
+                        <td>{i + 1}</td>
+                        <td className="pb-label"><strong>{f.label}</strong></td>
+                        <td>{c?.name}</td>
+                        <td>{side(f, 'red')}</td><td /><td /><td /><td />
+                        <td>{side(f, 'white')}</td><td />
+                      </tr>
+                      {bouts.map((pos, j) => (
+                        <tr key={pos} className="pb-bout">
+                          <td />
+                          <td className="pb-label">{pos === 'daihyosen' ? 'D' : j + 1}</td>
+                          <td>{POSITION_LABELS[pos]}</td>
+                          <td /><td /><td /><td /><td /><td /><td />
+                        </tr>
+                      ))}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
             <p className="pb-note">Points (FIK): M K D T; ▲ = hansoku, H = point from the opponent&apos;s 2nd hansoku (cross out the ▲); Ht = hantei (1 point, the points stay); OO = fusen-gachi / kiken (one O in encho, the other keeps the points); X = hikiwake, E = encho; sosai at 1–1 = both ▲ stay. A tie for a place in a pool: ipponshobu written below the list.</p>
