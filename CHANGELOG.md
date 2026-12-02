@@ -3,6 +3,7 @@
 One line per deploy (newest first). The app shows `version · build date · commit` bottom left;
 every deploy is tagged `YYYY.MM.DD-n` in git. Rollback: Netlify → Deploys → pick a deploy → Publish deploy.
 
+- **2026.12.02-1** · 0.3.0 — Hall screen (/<link>/hall, link in Manage): every shiaijo, the running category's pools and its bracket from the round being fought; Umi-no-bushi print docs (QR posters, category posters)
 - **2026.12.01-2** · 0.3.0 — after the 1.12. retest: Drawings absentees bold red + Adjust open until confirmed; Finish team match in the winner's colour; Manage done card also at the bottom; table time corrections behind "Correct time…"
 - **2026.12.01-1** · 0.3.0 — table: a team lineup being typed in is no longer reset when another court starts a category
 - **2026.11.30-3** · 0.3.0 — setup guide also on Results, Paper backup and the setup wizard
