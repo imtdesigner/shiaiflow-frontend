@@ -43,6 +43,7 @@ import { accountWaiting, amIAdmin, listMyTournaments, listOrganizationAccounts, 
 import AdminAccounts from './pages/AdminAccounts';
 import { PublicTournamentRoute } from './pages/PublicTournament';
 import CourtDisplay from './pages/CourtDisplay';
+import HallScreen from './pages/HallScreen';
 import GuidePanel, { GuideProvider, PhaseLabel, useGuide, useTournamentPhase } from './components/GuidePanel';
 import Tournaments from './pages/Tournaments';
 import TournamentList from './components/TournamentList';
@@ -281,7 +282,7 @@ function AppContent() {
   const waitRoles = !!session && memberships === null && !!routeTournament;
 
   // court display screens are full screen, without the app's navigation
-  const display = /\/court\/\d+\/?$/.test(location.pathname);
+  const display = /\/(court\/\d+|hall)\/?$/.test(location.pathname);
   // setup guide on the organizer's pages (not the scoretable)
   const guided = !!session && !tableOnly && (location.pathname.startsWith('/dashboard') || location.pathname.startsWith('/create-tournament')
     || (/^\/tournament\/[^/]+\/(edit|brackets|drawings|registration|manage|fights|shiaijo|results|paper|setup)/.test(location.pathname)));
@@ -452,6 +453,8 @@ function AppContent() {
 <Route path="/join/:tournamentId" element={<JoinCourt />} />
 <Route path="/t/:tournamentId/court/:court" element={<CourtDisplay />} />
 <Route path="/:tournamentId/court/:court" element={<CourtDisplay />} />
+<Route path="/t/:tournamentId/hall" element={<HallScreen />} />
+<Route path="/:tournamentId/hall" element={<HallScreen />} />
 <Route path="/t/:tournamentId" element={<PublicTournamentRoute />} />
 <Route path="/:tournamentId" element={<PublicTournamentRoute />} />
 

@@ -47,7 +47,7 @@ export default function ScreenSaver({ phase, phaseAt, court, tournamentName, idl
           </>
         )}
       </div>
-      <div className="ss-foot">Shiaijo {court} · {tournamentName}</div>
+      <div className="ss-foot">{court ? `Shiaijo ${court} · ` : ''}{tournamentName}</div>
     </div>
   );
 }

@@ -16,6 +16,7 @@ const POSITION_ORDER = ['senpo', 'jiho', 'chuken', 'fukusho', 'taisho', 'daihyos
 import { courtQueue, courtView, elsewhereTitle, tablesOpen } from '../lib/tournament/run.js';
 import HallSetup from '../components/HallSetup';
 import TableDevice, { COURT_SCREEN, SCOREKEEPING, courtScreenUrl } from '../components/TableDevice';
+import { publicPath } from '../lib/tournament/days.js';
 import PoolStandings, { poolMembers, usePoolData } from '../components/PoolStandings';
 import {
   CorrectionLog, EditResultDialog, KoConflicts, KoFights, PoolOrderDialog, koConflicts,
@@ -267,6 +268,10 @@ function Manage() {
               {COURT_SCREEN} {n} ↗
             </a>
           ))}
+          <a className="tp-btn secondary small" href={`${publicPath(tournament)}/hall`} target="_blank" rel="noreferrer"
+            title="One big monitor for the whole hall: every shiaijo, the pools and the bracket of the category being fought">
+            Hall screen ↗
+          </a>
         </div>
       </div>
 
