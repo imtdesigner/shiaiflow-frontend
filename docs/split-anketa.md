@@ -3,6 +3,8 @@
 Jedna forma, jedan link, jedan QR kod. Tekst forme samo na engleskom.
 Trajanje: 1–2 minute.
 
+**Link:** https://forms.gle/c456trSjVuRoT8W39 (napravio Ivan Marko 2.12.; konačna pitanja su u formi, ovaj dokument je bio predložak). QR: `split-qr-posters.pdf`, 2. stranica.
+
 **Naslov forme:** ShiaiFlow at Umi-no-bushi 2026 — 1 minute feedback
 
 **Opis:** This tournament was run with ShiaiFlow, a new kendo tournament app. Tell us what worked and what did not. Anonymous; the email at the end is optional.
