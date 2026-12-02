@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>QR posters</title><style>
+/* A4 QR posters for Umi-no-bushi (Split, 5.12.2026): ShiaiFlow band on top, QR in the middle.
+   PDF: Chrome headless --allow-file-access-from-files --print-to-pdf (run from the repo root). */
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box }
+body { margin: 0; font-family: 'Avenir Next', 'Segoe UI', Helvetica, sans-serif; color: #2b1a14;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.p { width: 210mm; height: 297mm; display: flex; flex-direction: column; page-break-after: always; overflow: hidden }
+.brand { background: #ebb93e; padding: 16mm 12mm 12mm; text-align: center; position: relative }
+.brand::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 4mm; background: #711921 }
+.logo { font-size: 66pt; font-weight: 700; line-height: 1; letter-spacing: -0.01em }
+.logo .s { color: #711921 } .logo .f { color: #0f8eb9 }
+.kanji { font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', sans-serif; font-weight: 600;
+  font-size: 30pt; color: #711921; margin-top: 3mm; letter-spacing: 0.12em }
+.motto { font-size: 21pt; font-weight: 500; color: #4a2a1e; margin-top: 4mm; letter-spacing: 0.22em; text-transform: uppercase }
+.body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8mm 18mm }
+h1 { font-size: 36pt; font-weight: 700; color: #711921; margin: 0 0 3mm; line-height: 1.1 }
+.sub { font-size: 16pt; color: #4a2a1e; margin: 0 0 9mm; line-height: 1.35 }
+.qr { padding: 6mm; border: 1.2mm solid #711921; border-radius: 7mm; background: #fff }
+.qr img { width: 105mm; height: 105mm; display: block }
+.url { margin-top: 7mm; font-size: 17pt; font-weight: 600; color: #0f8eb9; letter-spacing: 0.02em }
+.foot { background: #711921; color: #fbf3e2; text-align: center; padding: 5mm; font-size: 13pt; letter-spacing: 0.08em }
+.foot b { color: #ebb93e; font-weight: 600 }
+</style></head><body>
+<div class="p">
+  <div class="brand"><div class="logo"><span class="s">Shiai</span><span class="f">Flow</span></div>
+    <div class="kanji">試合フロー</div><div class="motto">taikai made simple</div></div>
+  <div class="body"><h1>Follow the tournament live</h1>
+    <p class="sub">Draw, schedule, results and your next fight</p>
+    <div class="qr"><img src="../../docs/split-qr-uminobushi.svg"></div>
+    <div class="url">app.shiaiflow.com/uminobushi</div></div>
+  <div class="foot"><b>Umi-no-bushi</b> · Split · 5 December 2026</div>
+</div>
+<div class="p">
+  <div class="brand"><div class="logo"><span class="s">Shiai</span><span class="f">Flow</span></div>
+    <div class="kanji">試合フロー</div><div class="motto">taikai made simple</div></div>
+  <div class="body"><h1>How did it go?</h1>
+    <p class="sub">1–2 minutes of feedback helps us<br>make the next tournament better</p>
+    <div class="qr"><img src="../../docs/split-qr-anketa.svg"></div>
+    <div class="url">forms.gle/c456trSjVuRoT8W39</div></div>
+  <div class="foot"><b>Umi-no-bushi</b> · Split · 5 December 2026</div>
+</div>
+</body></html>
