@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="hr"><head><meta charset="utf-8"><title>ShiaiFlow — plan razvoja</title><style>
+/* Roadmap after Split, for the owner. PDF: Chrome headless --print-to-pdf */
+@page { size: A4; margin: 14mm 14mm 16mm }
+* { box-sizing: border-box }
+body { margin: 0; font-family: 'Avenir Next', 'Segoe UI', Helvetica, sans-serif; color: #2b1a14; font-size: 9.6pt; line-height: 1.38;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.head { border-bottom: 2.5mm solid #711921; padding-bottom: 4mm; margin-bottom: 5mm; display: flex; align-items: flex-end; justify-content: space-between }
+.logo { font-size: 26pt; font-weight: 700; line-height: 1 } .logo .s { color: #711921 } .logo .f { color: #0f8eb9 }
+.kanji { font-family: 'Hiragino Sans', sans-serif; font-weight: 600; color: #711921; font-size: 11pt; letter-spacing: 0.1em; margin-top: 1mm }
+.title { text-align: right } .title h1 { margin: 0; font-size: 17pt; color: #711921 } .title div { color: #6b5a50; font-size: 9pt }
+.intro { background: #f6efe6; border-left: 1.2mm solid #0f8eb9; padding: 3mm 4mm; margin-bottom: 5mm }
+.intro p { margin: 0 0 1.5mm } .intro p:last-child { margin: 0 }
+h2 { color: #fff; background: #711921; font-size: 12pt; margin: 6mm 0 2.5mm; padding: 1.6mm 3.5mm; border-radius: 1.5mm; break-after: avoid }
+h2 span { font-weight: 400; font-size: 9.5pt; opacity: 0.85; margin-left: 2mm }
+h3 { color: #711921; font-size: 10.5pt; margin: 3.5mm 0 1.2mm; break-after: avoid }
+table { width: 100%; border-collapse: collapse; margin-bottom: 1mm }
+tr { break-inside: avoid }
+td { border-bottom: 0.25mm solid #e3d8cc; padding: 1.4mm 2mm; vertical-align: top }
+td.n { width: 46mm; font-weight: 600; color: #2b1a14 }
+td.w { width: 25mm; font-size: 8.3pt; color: #6b5a50; text-align: right; white-space: nowrap }
+.tag { display: inline-block; font-size: 7.5pt; font-weight: 600; border-radius: 1mm; padding: 0 1.4mm; margin-left: 1mm; vertical-align: 0.3mm }
+.tag.ivan { background: #711921; color: #fff } .tag.prop { background: #dceef5; color: #0b6a8b } .tag.q { background: #f3dfb0; color: #6b4b00 }
+.legend { font-size: 8.3pt; color: #6b5a50; margin: -2mm 0 4mm }
+.box { border: 0.4mm solid #0f8eb9; border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; break-inside: avoid }
+.box h3 { margin-top: 0 }
+.box p { margin: 0 0 1.5mm }
+ul { margin: 0.5mm 0 1mm; padding-left: 4.5mm } li { margin-bottom: 0.6mm }
+.foot { margin-top: 6mm; border-top: 0.3mm solid #711921; padding-top: 2mm; font-size: 8pt; color: #6b5a50; text-align: center }
+</style></head><body>
+
+<div class="head">
+  <div><div class="logo"><span class="s">Shiai</span><span class="f">Flow</span></div><div class="kanji">試合フロー · taikai made simple</div></div>
+  <div class="title"><h1>Plan razvoja</h1><div>poslije Splita → 1.0 → poslije 1.0 · stanje 3.12.2026.</div></div>
+</div>
+
+<div class="intro">
+  <p><b>Redoslijed (tvoj, 24.11.):</b> (1) sve funkcije prve faze rade kako treba → (2) dizajn (tvoj prolaz, zadnji prije objave) → (3) javna objava 1.0 → (4) dodatna vrijednost.</p>
+  <p><b>Mjerilo:</b> skida li to muku organizatoru, stolu ili natjecatelju? Pouzdanost i jednostavni tokovi prije pametnih dodataka.</p>
+</div>
+<div class="legend"><span class="tag ivan">Ivan</span> tvoja odluka gdje ide &nbsp; <span class="tag prop">prijedlog</span> moj prijedlog smještaja, ti potvrđuješ &nbsp; <span class="tag q">pitanje</span> treba tvoj odgovor prije gradnje</div>
+
+<h2>1 · Odmah poslije Splita <span>verzija 0.4.0</span></h2>
+
+<h3>Prvo</h3>
+<table>
+<tr><td class="n">Bilješke iz Splita</td><td>Sve što se pokaže u dvorani: popraviti blokere, ostalo složiti u listu kao nakon testa 29.11.</td><td class="w"><span class="tag prop">prijedlog</span></td></tr>
+<tr><td class="n">Repo privatan</td><td>GitHub repo prebaciti u private, provjeriti da Netlify i dalje sam deploya s mastera i da keep-alive Action radi.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Verzija 0.4.0</td><td>Podići verziju nakon Splita, kako smo dogovorili.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+</table>
+
+<h3>Ostatak s testa 29.11.</h3>
+<table>
+<tr><td class="n">Ispravak boda dok sat teče (#7)</td><td>Potvrda boda dok vrijeme teče: veliki ✓ Confirm koji zaustavlja sat i manji "samo upiši ispravak" bez yamea.</td><td class="w"><span class="tag q">pitanje</span></td></tr>
+<tr><td class="n">"FINALS on Shiaijo N" (#6b)</td><td>Ne pokazivati dok polufinale na tom shiaiju nije ni krenulo; npr. "SEMIFINAL + FINAL on Shiaijo 1".</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Ispis rezultata (#22)</td><td>Fiksne širine stupaca (mjesto / ime / klub), da su sve kategorije poravnate.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+</table>
+
+<h3>Krug dorade (dogovoreno "nakon Splita")</h3>
+<table>
+<tr><td class="n">Full report</td><td>Gumb u Results: paper backup popunjen stvarnim rezultatima — bodovi, ▲, pobjednik po borbi, poolovi s plasmanom, bracketi s pobjednicima, timski mečevi po pozicijama.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Listići borbi</td><td>Za službene turnire (državna prvenstva): 4–5 borbi po A4, rezati, jedna borba na jednom papiru. Prazni (backup) i popunjeni (izvještaj).</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Listići postava timova</td><td>Gumb u Drawings: po timu A4 s listićima po kolu, broj borbe i prvi protivnik iz bracketa (kao ručno za Split).</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Traka s ikonama</td><td>Male ikone dashboarda na vrhu svake stranice turnira, isti redoslijed, trenutna označena — Manage ↔ Results ↔ Fight plan bez povratka na dashboard.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Admin: računi i turniri</td><td>Brisanje računa, reset / prisilna promjena lozinke, gašenje; turniri: brisanje, zamrzavanje, arhiva. Prvo ti dam listu uobičajenih funkcija, ti biraš.</td><td class="w"><span class="tag ivan">Ivan</span> <span class="tag q">pitanje</span></td></tr>
+<tr><td class="n">Ikone i mrtvi linkovi</td><td>Navbar Explore / Attend a Tournament, Shinpan: maknuti ili preusmjeriti; ikone koje još fale.</td><td class="w"><span class="tag prop">prijedlog</span></td></tr>
+<tr><td class="n">Manje opterećenje uživo</td><td>Javna stranica: osvježavanje ~3 s umjesto 1 s, ništa dok je tab skriven, dohvaćati samo promijenjene borbe. (Dijeljenje dugih lista ID-ova već je napravljeno.) Bitno kad turniri narastu.</td><td class="w"><span class="tag prop">prijedlog</span></td></tr>
+<tr><td class="n">Mobitel</td><td>Provjera na 375 px: javna stranica (tko si ti / moja sljedeća borba, Live, draw, poredak) i unos postava.</td><td class="w"><span class="tag prop">prijedlog</span></td></tr>
+</table>
+
+<h3>Otvorena pravila</h3>
+<table>
+<tr><td class="n">Pool od 4, minimum borbi</td><td>Format je u postavkama sivo ponuđen dok ne razradiš pravilo.</td><td class="w"><span class="tag q">pitanje</span></td></tr>
+<tr><td class="n">Head-to-head</td><td>Kako točno računati međusobni susret u poretku poola (posebno kod 3 izjednačena).</td><td class="w"><span class="tag q">pitanje</span></td></tr>
+</table>
+
+<h2>2 · Prije objave 1.0</h2>
+<table>
+<tr><td class="n">Dizajn prolaz</td><td>Tvoj prolaz kroz cijelu aplikaciju — skupljene bilješke čekaju (kartice turnira, boje, razmaci). Zadnji korak prije objave.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Dark mode</td><td>Darijeva ideja: prati postavke sustava + prekidač; najkorisnije za stol i Court screen u tamnim dvoranama. Poslije osnovnog dizajna.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">GDPR</td><td>Link na politiku privatnosti uz privole, povlačenje privole, koliko dugo čuvamo emailove i datume rođenja (brisanje mjesecima nakon turnira). Treba prije javnih prijava u većem broju.</td><td class="w"><span class="tag prop">prijedlog</span> <span class="tag q">pitanje</span></td></tr>
+<tr><td class="n">Audit postavki</td><td>Mapa što se pali / gasi / zaključava ovisno o stanju turnira (draw potvrđen, objavljen, traje…), pa maknuti iznenađenja.</td><td class="w"><span class="tag prop">prijedlog</span></td></tr>
+<tr><td class="n">Shiaijo 1/2/3 ili A/B/C</td><td>Jedna opcija u Shiaijo planu, vrijedi svugdje. Bez boja shiaijoa.</td><td class="w"><span class="tag prop">prijedlog</span></td></tr>
+<tr><td class="n">Spajanje / dijeljenje kategorija</td><td>Spoji dvije male (Junior B M + Ž) ili razdvoji jednu automatski po spolu. Prije drawa.</td><td class="w"><span class="tag prop">prijedlog</span></td></tr>
+<tr><td class="n">Anketa + donacije</td><td>Anketa u aplikaciji (odgovori u Supabase, zamjenjuje Google Form) i diskretan "Support ShiaiFlow" (PayPal / Revolut), dobrovoljno, organizator može ugasiti.</td><td class="w"><span class="tag prop">prijedlog</span></td></tr>
+<tr><td class="n">shiaiflow.com</td><td>Landing stranica ostaje kakva jest do 1.0; uz objavu je osvježiti.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+</table>
+
+<h2>3 · Poslije 1.0 <span>dodatna vrijednost</span></h2>
+
+<h3>Formati turnira i template</h3>
+<div class="box">
+  <h3>Admin editor templatea</h3>
+  <p>Isti bracket editor, s proširenim mogućnostima za admina aplikacije. Template prelaze iz koda u bazu; ovi iz koda ostaju kao zadani. Admin uređuje postojeće i kreira nove. Prekršaj strogog pravila u adminu samo <b>upozori</b> — admin može svjesno spremiti drugačiji format. Organizatori zadržavaju današnja pravila.</p>
+  <p><b>Novi formati</b> dolaze kao <b>dodatne opcije</b>, postojeći (pool + KO, samo KO) se ne diraju. Dijele zajedničku jezgru (bodovanje borbe, stol, Court screen, sat, rezultati); novo se piše samo za dio formata: kako nastaju borbe, kako se rangira, tko prolazi.</p>
+  <ul>
+    <li><b>Innsbruck:</b> pool od 8, round robin, pobjednik po bodovima: 2–0 = 5, 2–1 = 4 (gubitnik 1), 1–0 = 3, 1–1 = 2 svakom. Uklapa se u današnje poolove kao nova opcija poretka (tablica bodova po kategoriji). <span class="tag q">pitanje</span> koliko je 0–0, i dobije li gubitnik 2–0 / 1–0 išta?</li>
+    <li><b>Kawa Cup</b> i drugi neobični formati: razvijamo kao opciju kad netko zatraži.</li>
+    <li>Iz pool-a prolaze 3 ili 4; double elimination / druga šansa (redoslijed borbi po shiaijima je ključan).</li>
+    <li>Upozorenje u običnom editoru kad ručni raspored krši pravilo (npr. nositelji se mogu sresti prije polufinala).</li>
+  </ul>
+</div>
+
+<h3>Natjecatelji, timovi, obavijesti</h3>
+<table>
+<tr><td class="n">Postave timova online</td><td>Kapetan s PIN-om tima upisuje postavu i daihyosena na javnoj stranici; stol uvijek potvrđuje. Kasnije: jedan borac dvaput (opcija).</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Obavijesti o promjenama</td><td>Email natjecateljima kad promjena u postavkama ili drawu utječe na njih.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Link za dijeljenje + plakat</td><td>Kratki link vodi ravno na prijavu, pregled na društvenim mrežama izgleda kao plakat.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Prolaz u višu kategoriju</td><td>1. i 2. mjesto niže kategorije ulaze u sljedeću (Junior A → Junior B …). Do tada: zamjenski unos.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Samo članovi saveza</td><td>Za saveze: upload liste članova, kategorija "samo članovi".</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+</table>
+
+<h3>Rezultati i dvorana</h3>
+<table>
+<tr><td class="n">Ceremonija proglašenja</td><td>Prezentacija na Hall screenu: po kategoriji 3. → 2. → 1. → Fighting spirit, klikom.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Izvoz rezultata</td><td>PDF / Excel: poredak po kategoriji, bracketi, zbroj po klubovima — za savez i medije.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Overlay za stream</td><td>Imena trenutnih boraca po shiaiju za OBS / vMix (stranica s prozirnom pozadinom + JSON). Zadnji dodatak.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Japanski izgled</td><td>Treća faza dizajna.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+<tr><td class="n">Lokalni paket (plan XY)</td><td>Supabase na Mac miniju + lokalni router, samo za nas, nikad za klijente. Krajnja nužda, ne plan B.</td><td class="w"><span class="tag ivan">Ivan</span></td></tr>
+</table>
+
+<div class="foot">ShiaiFlow — taikai made simple · plan razvoja, stanje 3.12.2026. · izvor: dogovori iz sesija (memorija), docs/test-2026-11-29-biljeske.md</div>
+</body></html>
