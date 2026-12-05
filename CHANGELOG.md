@@ -3,6 +3,7 @@
 One line per deploy (newest first). The app shows `version · build date · commit` bottom left;
 every deploy is tagged `YYYY.MM.DD-n` in git. Rollback: Netlify → Deploys → pick a deploy → Publish deploy.
 
+- **2026.12.05-1** · 0.3.0 — Split hotfix: a category of 3 can be drawn as round robin + final of the top two (K012), 3rd = the pool's 3rd
 - **2026.12.02-2** · 0.3.0 — Paper backup: team matches get a row per position + daihyosen; Umi-no-bushi docs (table instructions, rules)
 - **2026.12.02-1** · 0.3.0 — Hall screen (/<link>/hall, link in Manage): every shiaijo, the running category's pools and its bracket from the round being fought; Umi-no-bushi print docs (QR posters, category posters)
 - **2026.12.01-2** · 0.3.0 — after the 1.12. retest: Drawings absentees bold red + Adjust open until confirmed; Finish team match in the winner's colour; Manage done card also at the bottom; table time corrections behind "Correct time…"
