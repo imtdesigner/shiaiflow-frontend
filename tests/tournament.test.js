@@ -218,17 +218,18 @@ test('draw: missing template is reported', () => {
   assert.ok(d.problems.some((p) => p.includes('K172')));
 });
 
-test('draw: 3 entries cannot go to KO (direct KO or pool + advancing)', () => {
-  for (const settings of [{ poolSize: 1, advancing: 1 }, { poolSize: 3, advancing: 2 }, { poolSize: 2, advancing: 1 }]) {
+test('draw: 3 entries cannot go to KO (direct KO or several pools), only one pool + final of its top two', () => {
+  for (const settings of [{ poolSize: 1, advancing: 1 }, { poolSize: 3, advancing: 1 }, { poolSize: 2, advancing: 1 }, { poolSize: 2, advancing: 2 }]) {
     const d = buildDraw(['a', 'b', 'c'], settings, 1);
     assert.ok(d.problems.some((p) => p.includes('3 entries')), JSON.stringify(settings));
   }
   const rr = buildDraw(['a', 'b', 'c'], { poolSize: 3, advancing: 0 }, 1);
   assert.deepEqual(rr.problems, []);
+  assert.deepEqual(buildDraw(['a', 'b', 'c'], { poolSize: 3, advancing: 2 }, 1).problems, []);
 });
 
-test('draw: small category formats (3 → round robin, 4 → round robin or direct KO)', () => {
-  assert.deepEqual(smallCategoryFormats(3).map((f) => f.key), ['roundRobin']);
+test('draw: small category formats (3 → round robin or + final, 4 → round robin or direct KO)', () => {
+  assert.deepEqual(smallCategoryFormats(3).map((f) => f.key), ['roundRobin', 'roundRobinFinal']);
   assert.deepEqual(smallCategoryFormats(4).map((f) => f.key), ['roundRobin', 'directKo']);
   assert.equal(smallCategoryFormats(5), null);
   for (const n of [3, 4]) {
@@ -237,6 +238,10 @@ test('draw: small category formats (3 → round robin, 4 → round robin or dire
       assert.deepEqual(d.problems, [], `${n} ${f.key}`);
     }
   }
+  const rrf = buildDraw(['a', 'b', 'c'], smallCategoryFormats(3)[1], 9);
+  assert.equal(rrf.poolMatches.length, 3);
+  assert.equal(rrf.koCode, 'K012');
+  assert.equal(rrf.koTemplate.length, 1);
   const ko4 = buildDraw(['a', 'b', 'c', 'd'], smallCategoryFormats(4)[1], 9);
   assert.equal(ko4.koCode, 'K041');
   const rr4 = buildDraw(['a', 'b', 'c', 'd'], smallCategoryFormats(4)[0], 9);

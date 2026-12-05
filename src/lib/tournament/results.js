@@ -39,8 +39,12 @@ export function categoryResults(category, fights, pools = [], entryIds = []) {
       const f = byNo.get(bronze.no);
       places.push({ place: 3, entryId: done(f) ? f.winner_entry_id : null });
       places.push({ place: 4, entryId: done(f) ? loserOf(f) : null });
-    } else {
+    } else if (semis.length) {
       for (const s of semis) places.push({ place: 3, entryId: done(s) ? loserOf(s) : null });
+    } else if (pools.length === 1) {
+      // one pool + final of its top two (3 entries): 3rd = the pool's 3rd
+      const third = (pools[0].pool_entries ?? []).find((pe) => pe.final_place === 3);
+      places.push({ place: 3, entryId: third?.entry_id ?? null });
     }
   } else if (pools.length === 1) {
     // pools only (round robin): the pool's places

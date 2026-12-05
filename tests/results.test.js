@@ -50,6 +50,14 @@ test('results: round robin only takes the pool places', () => {
   assert.deepEqual(r.places.map((p) => p.entryId), ['y', 'x', 'z']);
 });
 
+test('results: one pool of 3 + final (K012): 1st / 2nd from the final, 3rd from the pool', () => {
+  const pools = [{ id: 'p', number: 1, pool_entries: [{ entry_id: 'x', final_place: 2 }, { entry_id: 'y', final_place: 1 }, { entry_id: 'z', final_place: 3 }] }];
+  const fs = [{ phase: 'pool', status: 'finished' }, ko(1, 'y', 'x', 'x')];
+  const r = categoryResults({ ko_template: [{ no: 1, red: '011', white: '012' }], pool_size: 3, advancing: 2, third_place: 'shared' }, fs, pools, ['x', 'y', 'z']);
+  assert.deepEqual(r.places, [{ place: 1, entryId: 'x' }, { place: 2, entryId: 'y' }, { place: 3, entryId: 'z' }]);
+  assert.equal(r.finished, true);
+});
+
 test('fighting spirit: organizer pick, single proposal, two proposals', () => {
   const c = { id: 'c1', fighting_spirit_competitor_id: null };
   assert.equal(fightingSpirit(c, [{ category_id: 'c1', competitor_id: 'p1' }, { category_id: 'c1', competitor_id: null }]).competitorId, 'p1');

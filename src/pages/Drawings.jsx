@@ -21,7 +21,7 @@ import { TIER_LABELS } from '../lib/tournament/placement.js';
 import { getTemplate, thirdPlaceFight } from '../lib/tournament/ko.js';
 import './TournamentPages.css';
 
-const FORMAT_LABEL = { roundRobin: 'Round robin', directKo: 'Direct KO' };
+const FORMAT_LABEL = { roundRobin: 'Round robin', roundRobinFinal: 'Round robin + final (1st vs 2nd)', directKo: 'Direct KO' };
 
 /**
  * Pools; with onSwap/onMove the organizer can edit them: click a name to pick
@@ -604,7 +604,7 @@ function Drawings() {
           {smallFormats && (
             <Message type="info">
               {drawEntries.length === 3
-                ? 'No KO is possible with 3 entries. Options: round robin, move everyone to a stronger category, or cancel the category.'
+                ? 'With 3 entries: round robin, round robin and then a final of the top two, move everyone to a stronger category, or cancel the category.'
                 : 'With 4 entries: round robin or direct KO.'}
               <div className="tp-actions" style={{ marginTop: '0.5rem' }}>
                 {smallFormats.map((f) => {

@@ -120,7 +120,8 @@ export function drawFromPools(pools, { poolSize, advancing, custom = null }, see
     problems.push(`A pool has fewer than ${advancing} competitors to advance.`);
   }
 
-  const koNotPossible = count === SMALL_NO_KO && !(pools.length === 1 && advancing === 0);
+  // 3 entries (owner, 2026-12-05, Split): one pool, then round robin only or a final of its top two (K012)
+  const koNotPossible = count === SMALL_NO_KO && !(pools.length === 1 && (advancing === 0 || advancing === 2));
   if (koNotPossible) {
     problems.push('No KO with 3 entries: round robin, move them to a stronger category, or cancel the category.');
   }
@@ -216,7 +217,7 @@ const SMALL_NO_KO = 3;
  */
 export function smallCategoryFormats(count) {
   const roundRobin = { key: 'roundRobin', poolSize: count, advancing: 0 };
-  if (count === 3) return [roundRobin];
+  if (count === 3) return [roundRobin, { key: 'roundRobinFinal', poolSize: count, advancing: 2 }];
   if (count === 4) return [roundRobin, { key: 'directKo', poolSize: 1, advancing: 1 }];
   return null;
 }
